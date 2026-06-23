@@ -1,0 +1,45 @@
+{
+  "_komentar": "Knob tuning durasi & gerak. wpm per-weight TERKALIBRASI dari 5 sampel suara Alam (sebaran 96-163, rata ~125). Ubah angka di sini untuk menyetel rasa; tidak perlu sentuh kode.",
+
+  "wpm": {
+    "_catatan": "kata per menit per weight. Dipakai hitung durasi baca: jumlah_kata / (wpm/60).",
+    "heavy": 105,
+    "medium": 125,
+    "light": 150
+  },
+
+  "jeda_cerna_detik": {
+    "_catatan": "ditambahkan SETELAH durasi baca. Heavy butuh hening untuk dicerna; light hampir tanpa jeda.",
+    "heavy": 3.0,
+    "medium": 1.0,
+    "light": 0.0
+  },
+
+  "buffer_detik": {
+    "_catatan": "tambahan di akhir tiap shot illustration agar aman dipotong di CapCut (gerak sudah melambat di sini).",
+    "nilai": 1.5
+  },
+
+  "ken_burns": {
+    "_catatan": "kedalaman zoom per weight [mulai, selesai]. Heavy paling subtle (nahan). Light boleh lebih dalam. zoom>1 = in, urutan terbalik = out. Easing ease-out di ujung.",
+    "zoom": {
+      "heavy":  [1.00, 1.08],
+      "medium": [1.00, 1.12],
+      "light":  [1.12, 1.00]
+    },
+    "motion_default": {
+      "_catatan": "dipakai bila field 'motion' di JSON kosong. 'alternate' = selang-seling in/out deterministik per kemunculan medium.",
+      "heavy": "zoom-in",
+      "medium": "alternate",
+      "light": "zoom-out"
+    },
+    "anchor": "center",
+    "easing": "ease-out"
+  },
+
+  "reveal": {
+    "_catatan": "Cara A: tiap poin muncul lalu FREEZE. anim_masuk_detik = durasi animasi muncul; hold_detik = lama freeze (ditarik lagi di CapCut).",
+    "anim_masuk_detik": 0.55,
+    "hold_detik": 2.0
+  }
+}

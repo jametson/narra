@@ -1,0 +1,20 @@
+# Konten (media besar) — jangan masuk Git
+konten/
+vibe_lib/
+
+# Boleh commit narasi.json sebagai contoh? Default: ignore semua konten kecuali contoh.
+# Kalau mau simpan struktur konten, whitelist manual.
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store
+
+# Output sementara
+*.mov
+*.mp4
+!renderers/**/*.example.*

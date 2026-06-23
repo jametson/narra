@@ -1,0 +1,33 @@
+{
+  "_komentar": "DNA visual Buka Berkas. Ubah di sini untuk menyetel tampilan semua renderer. Warna sepia/manila, near-black ink, aksen merah hemat.",
+
+  "warna": {
+    "paper": "#d9c9a8",
+    "paper_terang": "#e4d4b0",
+    "paper_gelap": "#c8b48d",
+    "ink": "#2b241a",
+    "ink_soft": "#5a4f3c",
+    "garis": "#8a7656",
+    "aksen": "#C62828",
+    "vignette": "rgba(20,14,6,0.55)"
+  },
+
+  "font": {
+    "keluarga": "'Arial Narrow', 'Helvetica Neue', sans-serif",
+    "_catatan": "Condensed/narrow sesuai DNA. Saat Vibe Code di Mac, pertimbangkan font condensed lokal (mis. 'Oswald' / 'Archivo Narrow') bila ingin lebih kuat — pastikan ter-install atau di-embed."
+  },
+
+  "background": {
+    "_komentar": "Gradient sepia + grain + vignette + cahaya keras kiri-atas. Dipakai mode solid.",
+    "gradient": "radial-gradient(120% 90% at 18% 12%, #e4d4b0 0%, #d9c9a8 42%, #c8b48d 100%)",
+    "grain_opacity": 0.10,
+    "cahaya_kiri_atas": "radial-gradient(70% 60% at 15% 10%, rgba(255,245,220,.35), transparent 55%)",
+    "vignette_layer": "radial-gradient(130% 120% at 60% 55%, transparent 45%, rgba(20,14,6,0.55) 100%)"
+  },
+
+  "kanvas": {
+    "lebar": 1920,
+    "tinggi": 1080,
+    "fps": 30
+  }
+}

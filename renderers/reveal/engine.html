@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>BB Reveal Render Engine</title>
+<script src="icons.js"></script>
+<style>
+  :root{
+    --paper:#d9c9a8; --paper-deep:#c8b48d;
+    --ink:#2b241a; --ink-soft:#5a4f3c; --line:#8a7656;
+    --accent:#C62828; --vignette:rgba(20,14,6,0.55);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1920px;height:1080px;overflow:hidden;
+    font-family:'Arial Narrow','Helvetica Neue',sans-serif;background:transparent}
+  #stage{position:relative;width:1920px;height:1080px;color:var(--ink)}
+  #bg{position:absolute;inset:0;display:none}
+  #bg.on{display:block}
+  #bg{background:radial-gradient(120% 90% at 18% 12%, #e4d4b0 0%, var(--paper) 42%, var(--paper-deep) 100%)}
+  #bg::before{content:"";position:absolute;inset:0;opacity:.10;mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+  #bg::after{content:"";position:absolute;inset:0;
+    background:radial-gradient(70% 60% at 15% 10%, rgba(255,245,220,.35), transparent 55%),
+               radial-gradient(130% 120% at 60% 55%, transparent 45%, var(--vignette) 100%)}
+  #content{position:absolute;inset:0;padding:90px 150px}
+  .chain{display:flex;flex-direction:column;justify-content:center;height:100%}
+  .node{display:flex;align-items:center;gap:34px;opacity:0;transform:translateY(22px)}
+  .node.show{opacity:1;transform:translateY(0)}
+  .node .ic{flex:none;width:96px;height:96px;border:3px solid var(--ink);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;background:rgba(255,250,235,.25)}
+  .node .ic svg{width:50px;height:50px;stroke:var(--ink);stroke-width:2;fill:none;
+    stroke-linecap:round;stroke-linejoin:round}
+  .node .tx{font-size:46px;font-weight:700;letter-spacing:.5px;line-height:1.15;color:var(--ink)}
+  .node.accent .ic{border-color:var(--accent);background:rgba(198,40,40,.08)}
+  .node.accent .ic svg{stroke:var(--accent)}
+  .node.accent .tx{color:var(--accent)}
+  .arrow{width:96px;display:flex;justify-content:center;align-items:center;height:56px;opacity:0}
+  .arrow.show{opacity:1}
+  .arrow svg{width:38px;height:38px;stroke:var(--ink-soft);stroke-width:2;fill:none;
+    stroke-linecap:round;stroke-linejoin:round}
+  .compare{display:flex;height:100%;align-items:stretch;position:relative}
+  .side{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:28px;
+    padding:60px 70px;text-align:center;opacity:0;transform:translateY(22px)}
+  .side.show{opacity:1;transform:translateY(0)}
+  .side .ic{width:120px;height:120px;display:flex;align-items:center;justify-content:center}
+  .side .ic svg{width:86px;height:86px;stroke:var(--ink);stroke-width:1.6;fill:none;
+    stroke-linecap:round;stroke-linejoin:round}
+  .side .label{font-size:28px;letter-spacing:3px;text-transform:uppercase;color:var(--ink-soft);font-weight:700}
+  .side .tx{font-size:42px;font-weight:700;line-height:1.2;color:var(--ink)}
+  .side.right .ic svg{stroke:var(--accent)}
+  .side.right .tx{color:var(--accent)}
+  .divider{width:3px;background:linear-gradient(var(--line),transparent,var(--line));opacity:0;
+    transform:scaleY(.3);transform-origin:center}
+  .divider.show{opacity:1;transform:scaleY(1)}
+  .vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;letter-spacing:3px;
+    color:var(--ink-soft);background:rgba(217,201,168,.92);padding:8px 18px;border:2px solid var(--line);
+    border-radius:3px;text-transform:uppercase;opacity:0}
+  .vs.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg"></div>
+  <div id="content"></div>
+</div>
+<script>
+function getParam(n){return new URLSearchParams(location.search).get(n);}
+const content = document.getElementById('content');
+const bg = document.getElementById('bg');
+function iconSVG(name){
+  const inner = (window.LUCIDE_ICONS && window.LUCIDE_ICONS[name]) || window.LUCIDE_ICONS['circle'];
+  return `<svg viewBox="0 0 24 24">${inner}</svg>`;
+}
+let payload;
+try{ payload = JSON.parse(atob(getParam('data')||'')); }
+catch(e){ payload = {pattern:'sebab-akibat', items:[]}; }
+const step = parseInt(getParam('step')||'999',10);
+if(getParam('bg')==='1') bg.classList.add('on');
+function buildChain(items, upto){
+  const chain=document.createElement('div'); chain.className='chain';
+  items.forEach((it,i)=>{
+    const node=document.createElement('div');
+    node.className='node'+(it.accent?' accent':'')+(i<upto?' show':'');
+    node.innerHTML=`<div class="ic">${iconSVG(it.icon||'circle')}</div><div class="tx">${it.text||''}</div>`;
+    chain.appendChild(node);
+    if(i<items.length-1){
+      const ar=document.createElement('div');
+      ar.className='arrow'+(i<upto-1?' show':'');
+      ar.innerHTML=iconSVG('arrow-down');
+      chain.appendChild(ar);
+    }
+  });
+  content.appendChild(chain);
+}
+function buildCompare(items, upto){
+  const wrap=document.createElement('div'); wrap.className='compare';
+  const L=items[0]||{}, R=items[1]||{};
+  wrap.innerHTML=`
+    <div class="side left${upto>=1?' show':''}">
+      <div class="ic">${iconSVG(L.icon||'circle')}</div>
+      <div class="label">${L.label||''}</div><div class="tx">${L.text||''}</div></div>
+    <div class="divider${upto>=2?' show':''}"></div>
+    <div class="side right${upto>=2?' show':''}">
+      <div class="ic">${iconSVG(R.icon||'circle')}</div>
+      <div class="label">${R.label||''}</div><div class="tx">${R.text||''}</div></div>
+    <div class="vs${upto>=2?' show':''}">vs</div>`;
+  content.appendChild(wrap);
+}
+if(payload.pattern==='perbandingan') buildCompare(payload.items, step);
+else buildChain(payload.items, step);
+window.__READY__ = true;
+</script>
+</body>
+</html>
