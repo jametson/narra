@@ -119,12 +119,16 @@ def render_illustration(image_path, shot, bab_no, shot_no, dna, motion_cfg, out_
     # 3) scale turun ke W×H lanczos
     crop_w  = W * SS
     crop_h  = H * SS
+    # w dan h KEDUANYA eksplisit dengan ceil-to-even yang sama persis.
+    # JANGAN pakai h=-2 (auto dari w): h=-2 quantize dari w yang sudah dibulatkan
+    # → h loncat tidak sinkron → y_expr mismatch → bounce vertikal per frame.
     w1_expr = f"ceil({base_w * SS:.2f}*({z_expr})/2)*2"
+    h1_expr = f"ceil({base_h * SS:.2f}*({z_expr})/2)*2"
 
-    # x: geser horizontal sesuai anchor
+    # x: geser horizontal sesuai anchor — pakai formula kuantisasi yang sama dengan w1_expr
     # JANGAN pakai max()/min() — koma di dalam expr diinterpretasi ffmpeg sbg pemisah filter
-    # base_w >= W by design (scale-to-fill), jadi (range_x) >= 0 selalu
-    range_x = f"({base_w * SS:.2f}*({z_expr})-{crop_w})"
+    # base_w >= W by design (scale-to-fill), jadi range_x >= 0 selalu
+    range_x = f"(ceil({base_w * SS:.2f}*({z_expr})/2)*2-{crop_w})"
     if anchor == "left":
         x_expr = "0"
     elif anchor == "right":
@@ -132,11 +136,12 @@ def render_illustration(image_path, shot, bab_no, shot_no, dna, motion_cfg, out_
     else:  # center
         x_expr = f"{range_x}/2"
 
-    # y: selalu center; base_h >= H by design → (range_y) >= 0 selalu → tidak perlu clamp
-    y_expr = f"({base_h * SS:.2f}*({z_expr})-{crop_h})/2"
+    # y: selalu center — pakai formula kuantisasi yang sama dengan h1_expr
+    # Ini yang membuat y sinkron dengan tinggi aktual frame → tidak ada bounce vertikal
+    y_expr = f"(ceil({base_h * SS:.2f}*({z_expr})/2)*2-{crop_h})/2"
 
     vf = (
-        f"scale=eval=frame:w='{w1_expr}':h=-2:flags=bilinear,"
+        f"scale=eval=frame:w='{w1_expr}':h='{h1_expr}':flags=bilinear,"
         f"crop={crop_w}:{crop_h}:{x_expr}:{y_expr},"
         f"scale={W}:{H}:flags=lanczos"
     )
