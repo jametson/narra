@@ -60,7 +60,7 @@ Prinsip: yang sering diubah (config) terpisah dari yang jarang (core). Semua DNA
 
 **Ken Burns:**
 - zoom SELALU anchor tengah. Tools TIDAK membaca komposisi (Shot Size/Camera Angle ada di dalam string `visual`, murni untuk generate gambar + ilusi arah, bukan field tersendiri).
-- motion: pakai `shot.motion` kalau ada; kalau kosong → default dari weight (config). `alternate` (medium) = selang-seling in/out deterministik.
+- motion: prioritas `shot.motion` (eksplisit di JSON) MENANG di atas default. Kalau `motion` kosong → derive dari weight via config: heavy→zoom-in, medium→alternate, light→zoom-out. `alternate` = selang-seling deterministik per kemunculan medium (medium ke-1 in, ke-2 out, ke-3 in, ...) — BUKAN acak, harus reproducible. Semua default ini ada di config/motion.json (ken_burns.motion_default), gampang diubah tanpa sentuh kode.
 - kedalaman zoom & easing dari `config/motion.json`. ease-out di ujung (gerak melambat → aman dipotong di CapCut).
 - output MP4 solid full screen, TANPA transparansi.
 

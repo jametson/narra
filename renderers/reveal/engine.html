@@ -7,8 +7,8 @@
 <style>
   :root{
     --paper:#d9c9a8; --paper-deep:#c8b48d;
-    --ink:#2b241a; --ink-soft:#5a4f3c; --line:#8a7656;
-    --accent:#C62828; --vignette:rgba(20,14,6,0.55);
+    --ink:#f2efeb; --ink-soft:#5a4f3c; --line:#8a7656;
+    --accent:#C62828; --accent-dark:#9A1F1F; --vignette:rgba(20,14,6,0.55);
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{width:1920px;height:1080px;overflow:hidden;
@@ -29,33 +29,62 @@
   .node .ic{flex:none;width:96px;height:96px;border:3px solid var(--ink);border-radius:50%;
     display:flex;align-items:center;justify-content:center;background:rgba(255,250,235,.25)}
   .node .ic svg{width:50px;height:50px;stroke:var(--ink);stroke-width:2;fill:none;
-    stroke-linecap:round;stroke-linejoin:round}
-  .node .tx{font-size:46px;font-weight:700;letter-spacing:.5px;line-height:1.15;color:var(--ink)}
-  .node.accent .ic{border-color:var(--accent);background:rgba(198,40,40,.08)}
-  .node.accent .ic svg{stroke:var(--accent)}
-  .node.accent .tx{color:var(--accent)}
+    stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4))}
+  .node .tx{font-size:46px;font-weight:700;letter-spacing:.5px;line-height:1.15;color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,0.45),0 0 2px rgba(0,0,0,0.3)}
+  .node.accent .ic{border-color:var(--accent-dark);background:rgba(154,31,31,.08)}
+  .node.accent .ic svg{stroke:var(--accent-dark)}
+  .node.accent .tx{color:var(--accent-dark);text-shadow:0 1px 4px rgba(0,0,0,0.55),0 0 6px rgba(0,0,0,0.4)}
   .arrow{width:96px;display:flex;justify-content:center;align-items:center;height:56px;opacity:0}
   .arrow.show{opacity:1}
-  .arrow svg{width:38px;height:38px;stroke:var(--ink-soft);stroke-width:2;fill:none;
-    stroke-linecap:round;stroke-linejoin:round}
+  .arrow svg{width:38px;height:38px;stroke:var(--ink);stroke-width:2;fill:none;
+    stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4))}
+  .proses-wrap{display:flex;align-items:center;height:100%}
+  .proses{display:flex;flex-direction:row;align-items:flex-start;justify-content:center;gap:0;width:100%}
+  .proses .node{flex-direction:column;align-items:center;gap:18px;flex:1;max-width:320px;text-align:center;padding:0 12px}
+  .proses .node .ic{width:80px;height:80px}
+  .proses .node .ic svg{width:44px;height:44px}
+  .proses .node .tx{font-size:36px}
+  .arrow-h{flex:none;width:64px;height:80px;display:flex;align-items:center;justify-content:center;opacity:0}
+  .arrow-h.show{opacity:1}
+  .arrow-h svg{width:38px;height:38px;stroke:var(--ink);stroke-width:2;fill:none;
+    stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4))}
+  .angka-wrap{display:flex;align-items:center;justify-content:center;height:100%}
+  .node.angka{flex-direction:column;align-items:center;gap:28px;justify-content:center;text-align:center}
+  .angka .val{font-size:200px;font-weight:700;line-height:1;letter-spacing:-4px;color:var(--ink);text-shadow:0 2px 8px rgba(0,0,0,0.45),0 0 3px rgba(0,0,0,0.3)}
+  .angka .val.accent{color:var(--accent-dark);text-shadow:0 2px 8px rgba(0,0,0,0.55),0 0 4px rgba(0,0,0,0.4)}
+  .angka .lbl{font-size:34px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,0.45),0 0 2px rgba(0,0,0,0.3)}
+  .strukt-wrap{display:flex;align-items:center;justify-content:center;height:100%}
+  .strukt{display:flex;flex-direction:column;align-items:center;gap:40px;width:100%}
+  .strukt>.node{align-self:center;max-width:720px}
+  .strukt-sep{width:70%;height:2px;background:var(--line);opacity:0}
+  .strukt-sep.show{opacity:1}
+  .strukt-children{display:flex;flex-direction:row;align-items:flex-start;justify-content:center;gap:0;width:100%}
+  .strukt-children .node{flex-direction:column;align-items:center;gap:14px;flex:1;max-width:260px;text-align:center;padding:0 10px}
+  .strukt-children .node .ic{width:76px;height:76px}
+  .strukt-children .node .ic svg{width:42px;height:42px}
+  .strukt-children .node .tx{font-size:32px}
   .compare{display:flex;height:100%;align-items:stretch;position:relative}
   .side{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:28px;
     padding:60px 70px;text-align:center;opacity:0;transform:translateY(22px)}
   .side.show{opacity:1;transform:translateY(0)}
   .side .ic{width:120px;height:120px;display:flex;align-items:center;justify-content:center}
   .side .ic svg{width:86px;height:86px;stroke:var(--ink);stroke-width:1.6;fill:none;
-    stroke-linecap:round;stroke-linejoin:round}
-  .side .label{font-size:28px;letter-spacing:3px;text-transform:uppercase;color:var(--ink-soft);font-weight:700}
-  .side .tx{font-size:42px;font-weight:700;line-height:1.2;color:var(--ink)}
-  .side.right .ic svg{stroke:var(--accent)}
-  .side.right .tx{color:var(--accent)}
+    stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(115, 99, 66, 0.4))}
+  .side .label{font-size:28px;letter-spacing:3px;text-transform:uppercase;color:var(--ink);font-weight:700;text-shadow:0 1px 3px rgba(115, 99, 66, 0.55),0 0 2px rgba(115, 99, 66, 0.4)}
+  .side .tx{font-size:42px;font-weight:700;line-height:1.2;color:var(--ink);text-shadow:0 1px 3px rgba(115, 99, 66, 0.55),0 0 2px rgba(115, 99, 66, 0.4)}
+  .side.right .ic svg{stroke:var(--accent-dark)}
+  .side.right .label{font-size:28px;letter-spacing:3px;text-transform:uppercase;color:var(--accent-dark);font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,0.55),0 0 2px rgba(0,0,0,0.4)}
+  .side.right .tx{color:var(--accent-dark);text-shadow:0 1px 4px rgba(0,0,0,0.55),0 0 6px rgba(0,0,0,0.4)}
   .divider{width:3px;background:linear-gradient(var(--line),transparent,var(--line));opacity:0;
     transform:scaleY(.3);transform-origin:center}
   .divider.show{opacity:1;transform:scaleY(1)}
   .vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;letter-spacing:3px;
-    color:var(--ink-soft);background:rgba(217,201,168,.92);padding:8px 18px;border:2px solid var(--line);
-    border-radius:3px;text-transform:uppercase;opacity:0}
+    color:var(--ink);background:rgba(217,201,168,.92);padding:8px 18px;border:2px solid var(--line);
+    border-radius:3px;text-transform:uppercase;opacity:0;text-shadow:0 1px 3px rgba(0,0,0,0.45),0 0 2px rgba(0,0,0,0.3)}
   .vs.show{opacity:1}
+  .dna-accent{color:var(--accent-dark)}
+  .dna-accent-dark{color:var(--ink-soft)}
+  .dna-vignette{color:var(--line)}
 </style>
 </head>
 <body>
@@ -76,12 +105,22 @@ try{ payload = JSON.parse(atob(getParam('data')||'')); }
 catch(e){ payload = {pattern:'sebab-akibat', items:[]}; }
 const step = parseInt(getParam('step')||'999',10);
 if(getParam('bg')==='1') bg.classList.add('on');
+function applyDnaTags(str){
+  if(str===null||str===undefined) return '';
+  str=String(str);
+  return str
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/&lt;accent&gt;/g,'<span class="dna-accent">').replace(/&lt;\/accent&gt;/g,'</span>')
+    .replace(/&lt;accent-dark&gt;/g,'<span class="dna-accent-dark">').replace(/&lt;\/accent-dark&gt;/g,'</span>')
+    .replace(/&lt;vignette&gt;/g,'<span class="dna-vignette">').replace(/&lt;\/vignette&gt;/g,'</span>')
+    .replace(/&lt;br&gt;/g,'<br>');
+}
 function buildChain(items, upto){
   const chain=document.createElement('div'); chain.className='chain';
   items.forEach((it,i)=>{
     const node=document.createElement('div');
     node.className='node'+(it.accent?' accent':'')+(i<upto?' show':'');
-    node.innerHTML=`<div class="ic">${iconSVG(it.icon||'circle')}</div><div class="tx">${it.text||''}</div>`;
+    node.innerHTML=`<div class="ic">${iconSVG(it.icon||'circle')}</div><div class="tx">${applyDnaTags(it.text||'')}</div>`;
     chain.appendChild(node);
     if(i<items.length-1){
       const ar=document.createElement('div');
@@ -98,15 +137,67 @@ function buildCompare(items, upto){
   wrap.innerHTML=`
     <div class="side left${upto>=1?' show':''}">
       <div class="ic">${iconSVG(L.icon||'circle')}</div>
-      <div class="label">${L.label||''}</div><div class="tx">${L.text||''}</div></div>
+      <div class="label">${applyDnaTags(L.label||'')}</div><div class="tx">${applyDnaTags(L.text||'')}</div></div>
     <div class="divider${upto>=2?' show':''}"></div>
     <div class="side right${upto>=2?' show':''}">
       <div class="ic">${iconSVG(R.icon||'circle')}</div>
-      <div class="label">${R.label||''}</div><div class="tx">${R.text||''}</div></div>
+      <div class="label">${applyDnaTags(R.label||'')}</div><div class="tx">${applyDnaTags(R.text||'')}</div></div>
     <div class="vs${upto>=2?' show':''}">vs</div>`;
   content.appendChild(wrap);
 }
+function buildProses(items, upto){
+  const outer=document.createElement('div'); outer.className='proses-wrap';
+  const row=document.createElement('div'); row.className='proses';
+  items.forEach((it,i)=>{
+    const step=document.createElement('div');
+    step.className='node'+(it.accent?' accent':'')+(i<upto?' show':'');
+    step.innerHTML=`<div class="ic">${iconSVG(it.icon||'circle')}</div><div class="tx">${applyDnaTags(it.text||'')}</div>`;
+    row.appendChild(step);
+    if(i<items.length-1){
+      const ar=document.createElement('div');
+      ar.className='arrow-h'+(i<upto-1?' show':'');
+      ar.innerHTML=iconSVG('arrow-right');
+      row.appendChild(ar);
+    }
+  });
+  outer.appendChild(row);
+  content.appendChild(outer);
+}
+function buildStrukt(root, children, upto){
+  const outer=document.createElement('div'); outer.className='strukt-wrap';
+  const col=document.createElement('div'); col.className='strukt';
+  const rootEl=document.createElement('div');
+  rootEl.className='node'+(root.accent?' accent':'')+(upto>=1?' show':'');
+  rootEl.innerHTML=`<div class="ic">${iconSVG(root.icon||'circle')}</div><div class="tx">${applyDnaTags(root.text||'')}</div>`;
+  col.appendChild(rootEl);
+  if(children.length){
+    const sep=document.createElement('div');
+    sep.className='strukt-sep'+(upto>=2?' show':'');
+    col.appendChild(sep);
+    const row=document.createElement('div'); row.className='strukt-children';
+    children.forEach((ch,i)=>{
+      const chEl=document.createElement('div');
+      chEl.className='node'+(ch.accent?' accent':'')+(upto>=i+2?' show':'');
+      chEl.innerHTML=`<div class="ic">${iconSVG(ch.icon||'circle')}</div><div class="tx">${applyDnaTags(ch.text||'')}</div>`;
+      row.appendChild(chEl);
+    });
+    col.appendChild(row);
+  }
+  outer.appendChild(col);
+  content.appendChild(outer);
+}
+function buildAngka(value, label, accent, upto){
+  const outer=document.createElement('div'); outer.className='angka-wrap';
+  const el=document.createElement('div');
+  el.className='node angka'+(upto>=1?' show':'');
+  el.innerHTML=`<div class="val${accent?' accent':''}">${applyDnaTags(value)}</div><div class="lbl">${applyDnaTags(label)}</div>`;
+  outer.appendChild(el);
+  content.appendChild(outer);
+}
 if(payload.pattern==='perbandingan') buildCompare(payload.items, step);
+else if(payload.pattern==='proses') buildProses(payload.items, step);
+else if(payload.pattern==='struktur') buildStrukt(payload.root||{}, payload.children||[], step);
+else if(payload.pattern==='angka') buildAngka(payload.value||'', payload.label||'', !!payload.accent, step);
 else buildChain(payload.items, step);
 window.__READY__ = true;
 </script>

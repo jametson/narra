@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .json_reader import baca_narasi, urutan_global
 from .shot_list import buat_shot_list
+from renderers.reveal.reveal import render_reveal
 
 
 def load_config(narra_root: Path):
@@ -55,9 +56,7 @@ def build(judul: str, narra_root: Path, only: str = None, wpm_override: dict = N
             print(f"[ken_burns] bab{no_bab}/shot{no_shot}  (RENDERER BELUM DIISI)")
 
         elif t == "reveal":
-            # TODO (Vibe Code): panggil renderers.reveal.reveal.render_reveal(...)
-            #   render per-poin (Cara A), output {no_shot}_poin{X}.mov ke out/'reveal'/f'bab{no_bab}'
-            print(f"[reveal:{shot['pattern']}] bab{no_bab}/shot{no_shot}  (RENDERER BELUM DIISI)")
+            render_reveal(shot, no_bab, no_shot, dna, motion, out / "reveal")
 
         elif t == "data":
             print(f"[data] bab{no_bab}/shot{no_shot}  (FASE MENDATANG, di-skip)")

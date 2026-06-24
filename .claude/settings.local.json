@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -m json.tool)",
+      "Bash(python3 -c \"import json,sys; d=json.load\\(sys.stdin\\); [print\\(f'bab{nb} shot{ns}:', s['type'], s.get\\('pattern',''\\)\\) for nb,b in d['bab'].items\\(\\) for ns,s in b['shots'].items\\(\\)]\")"
+    ]
+  }
+}
