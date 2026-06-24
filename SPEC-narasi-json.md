@@ -39,6 +39,7 @@ Satu file per video. Output Layer 4. Dibaca semua renderer (tiap renderer filter
   "type": "illustration",
   "weight": "heavy",          // heavy | medium | light — nentuin durasi & motion default
   "motion": "zoom-in",        // OPSIONAL: zoom-in | zoom-out. Kalau kosong → default dari weight
+  "anchor": "center",         // OPSIONAL: center (default) | left | right — titik zoom
   "visual": "<Shot Size>, <Camera Angle>, <deskripsi adegan harfiah>, <lokasi> <tahun>-an",
   "text": "<narasi>"
 }
@@ -46,7 +47,8 @@ Satu file per video. Output Layer 4. Dibaca semua renderer (tiap renderer filter
 
 - `weight` → durasi (via text+wpm+jeda cerna) & motion default (heavy=zoom-in, medium=alternate, light=zoom-out)
 - `motion` opsional → kalau Layer 4 yakin dari nuansa narasi, isi; kalau tidak, tools derive dari weight
-- `visual` → diawali **Shot Size** lalu **Camera Angle** (dipisah koma), baru deskripsi adegan harfiah, diakhiri tag `<lokasi> <tahun>-an`. Default komposisi: `Medium Shot, Eye-Level Shot`. Dua istilah kamera ini sah (bukan "kata terlarang"). Tools TIDAK membaca komposisi — itu murni untuk generate gambar (zoom tools selalu tengah).
+- `anchor` opsional → titik zoom. Default `center` (anchor tengah, aman untuk semua shot). `left` = zoom dari/ke kiri (subjek di kiri frame); `right` = zoom dari/ke kanan. Diisi kalau subjek utama jelas condong ke salah satu sisi.
+- `visual` → diawali **Shot Size** lalu **Camera Angle** (dipisah koma), baru deskripsi adegan harfiah, diakhiri tag `<lokasi> <tahun>-an`. Default komposisi: `Medium Shot, Eye-Level Shot`. Dua istilah kamera ini sah (bukan "kata terlarang"). Tools TIDAK membaca komposisi — itu murni untuk generate gambar.
 - Gambar dicari di `images/bab{N}/{no_shot}.jpg`. Kalau tidak ada → skip + laporan
 
 ---

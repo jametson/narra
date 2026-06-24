@@ -27,8 +27,10 @@
   },
 
   "kanvas": {
-    "lebar": 1920,
-    "tinggi": 1080,
-    "fps": 30
+    "fps": 30,
+    "profil": {
+      "long":  {"lebar": 1920, "tinggi": 1080},
+      "short": {"lebar": 1080, "tinggi": 1920}
+    }
   }
 }

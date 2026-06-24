@@ -23,6 +23,8 @@ def main():
     ap.add_argument("--judul", required=True, help="nama folder di konten/")
     ap.add_argument("--only", choices=["illustration", "reveal", "data"],
                     help="render satu tipe saja (default: semua)")
+    ap.add_argument("--format", choices=["long", "short"], default="long",
+                    help="format output: long=16:9 (default), short=9:16")
     ap.add_argument("--wpm-heavy", type=int, help="override wpm heavy")
     ap.add_argument("--wpm-medium", type=int, help="override wpm medium")
     ap.add_argument("--wpm-light", type=int, help="override wpm light")
@@ -34,7 +36,7 @@ def main():
     if args.wpm_light:  wpm_override["light"] = args.wpm_light
 
     build(args.judul, NARRA_ROOT, only=args.only,
-          wpm_override=wpm_override or None)
+          wpm_override=wpm_override or None, fmt=args.format)
 
 
 if __name__ == "__main__":

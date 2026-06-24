@@ -7,7 +7,10 @@
       "Read(//tmp/**)",
       "Read(//private/tmp/**)",
       "Bash(python3 -)",
-      "Bash(python3 build.py --judul \"pasal_karet\")"
+      "Bash(python3 build.py --judul \"pasal_karet\")",
+      "Bash(python3 -c ' *)",
+      "Bash(mkdir -p /tmp/kb_fmt_test)",
+      "Bash(ffmpeg -y -f lavfi -i \"color=c=0x3a3020:size=1080x1920:rate=1\" -vframes 1 /tmp/kb_fmt_test/dummy_short.jpg)"
     ]
   }
 }

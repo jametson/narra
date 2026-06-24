@@ -20,10 +20,11 @@ def load_config(narra_root: Path):
     return dna, motion
 
 
-def build(judul: str, narra_root: Path, only: str = None, wpm_override: dict = None):
+def build(judul: str, narra_root: Path, only: str = None, wpm_override: dict = None, fmt: str = "long"):
     """
     judul = nama folder di konten/
     only  = None (semua) | 'illustration' | 'reveal' | 'data'  (filter tipe)
+    fmt   = 'long' (16:9, default) | 'short' (9:16)
     """
     konten = narra_root / "konten" / judul
     narasi_path = konten / "narasi.json"
@@ -58,7 +59,7 @@ def build(judul: str, narra_root: Path, only: str = None, wpm_override: dict = N
             if img is None:
                 skipped.append(f"bab{no_bab}/shot{no_shot} (cari: {no_shot}.jpg/.jpeg)")
                 continue
-            render_illustration(img, shot, no_bab, no_shot, dna, motion, out / "illustration" / f"bab{no_bab}")
+            render_illustration(img, shot, no_bab, no_shot, dna, motion, out / "illustration" / f"bab{no_bab}", fmt=fmt)
 
         elif t == "reveal":
             render_reveal(shot, no_bab, no_shot, dna, motion, out / "reveal")

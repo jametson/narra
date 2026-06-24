@@ -9,9 +9,16 @@
   },
 
   "jeda_cerna_detik": {
-    "_catatan": "ditambahkan SETELAH durasi baca. Heavy butuh hening untuk dicerna; light hampir tanpa jeda.",
+    "_catatan": "long (16:9) — ditambahkan SETELAH durasi baca. Heavy butuh hening untuk dicerna; light hampir tanpa jeda.",
     "heavy": 3.0,
     "medium": 1.0,
+    "light": 0.0
+  },
+
+  "jeda_cerna_detik_short": {
+    "_catatan": "short (9:16) — jauh lebih pendek, pacing cepat. Heavy tetap ada sedikit napas.",
+    "heavy": 0.5,
+    "medium": 0.2,
     "light": 0.0
   },
 
@@ -21,11 +28,18 @@
   },
 
   "ken_burns": {
-    "_catatan": "kedalaman zoom per weight [mulai, selesai]. Heavy paling subtle (nahan). Light boleh lebih dalam. zoom>1 = in, urutan terbalik = out. Easing ease-out di ujung.",
+    "_catatan": "kedalaman zoom per weight [mulai, selesai]. Heavy paling subtle (nahan). Light boleh lebih dalam. zoom>1 = in, urutan terbalik = out.",
     "zoom": {
+      "_catatan": "long (16:9) — subtle, durasi panjang.",
       "heavy":  [1.00, 1.08],
       "medium": [1.00, 1.12],
       "light":  [1.12, 1.00]
+    },
+    "zoom_short": {
+      "_catatan": "short (9:16) — lebih dalam karena durasi pendek & frame vertikal butuh energi lebih.",
+      "heavy":  [1.00, 1.12],
+      "medium": [1.00, 1.16],
+      "light":  [1.16, 1.00]
     },
     "motion_default": {
       "_catatan": "dipakai bila field 'motion' di JSON kosong. 'alternate' = selang-seling in/out deterministik per kemunculan medium.",
