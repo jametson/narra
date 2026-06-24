@@ -23,5 +23,5 @@ python build.py --judul "Contoh - Sumpah yang Diingkari"
 - `SPEC-narasi-json.md` — format input.
 
 ## Status singkat
-- ✅ Reveal sebab-akibat & perbandingan (teruji), core pipeline, shot-list, durasi
-- ⛔ Reveal proses/struktur/angka, Ken Burns (lihat CLAUDE.md)
+- ✅ Pipeline inti selesai: Ken Burns (illustration → MP4) + Reveal semua 5 pola + shot-list
+- ⛔ `renderers/data/` (bar/timeline/peta) — fase mendatang, belum didesain

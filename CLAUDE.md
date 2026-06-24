@@ -37,20 +37,18 @@ Prinsip: yang sering diubah (config) terpisah dari yang jarang (core). Semua DNA
 - `core/duration.py` — hitung durasi dari text+weight+wpm. Final. Tested.
 - `core/json_reader.py` — baca & validasi narasi.json, urutan global. Final. Tested.
 - `core/shot_list.py` — generate shot-list.txt. Final. Tested.
-- `core/dispatcher.py` — kerangka + alur fungsional (loop, skip, shot-list). Bagian render manggil renderer (TODO).
+- `core/dispatcher.py` — loop, skip+laporan, shot-list, panggil render_illustration & render_reveal. Final. Tested.
 - `core/icons.js` — 1535 icon Lucide lokal (offline). Final.
 - `build.py` — entry point. Final.
-- `renderers/reveal/engine.html` — render engine reveal. **Pola `sebab-akibat` & `perbandingan` SUDAH JADI & TERUJI** (transparan ProRes 4444 + solid MP4, icon lokal, DNA benar). Output frame kebukti transparan & icon kerender.
-- `renderers/reveal/_reveal_render_TESTED.py` — script render reveal yang **sudah terbukti jalan** (Playwright → screenshot → ffmpeg). Ini referensi/working code; integrasikan ke struktur Narra (jadikan `reveal.py` yang dipanggil dispatcher).
+- `renderers/reveal/engine.html` — render engine reveal. **Kelima pola SUDAH JADI & TERUJI**: `sebab-akibat`, `perbandingan`, `proses`, `struktur`, `angka`. ProRes 4444 transparan + MP4 solid. Icon lokal. DNA tag via `applyDnaTags()` whitelist (lihat keputusan terkunci).
+- `renderers/reveal/reveal.py` — `render_reveal()` dipanggil dispatcher. Playwright → screenshot per poin → ffmpeg ProRes. Output Cara A: `{no_shot}_poin{X}.mov`.
+- `renderers/ken_burns/ken_burns.py` — `render_illustration()` dipanggil dispatcher. Smoothstep ease-in-out, 4× supersampling anti-jitter (lihat keputusan terkunci). Output MP4 solid `{no_shot}.mp4`.
 
-### ⛔ BELUM — ini tugas Vibe Code
-1. **Integrasi reveal ke dispatcher**: bungkus `_reveal_render_TESTED.py` jadi `renderers/reveal/reveal.py` dengan fungsi `render_reveal(shot, no_bab, no_shot, dna, motion, out_dir)` yang dipanggil dispatcher. Input sekarang dari shot JSON (bukan .txt lama). Output per-poin Cara A: `{no_shot}_poin{X}.mov` (transparan default) atau `.mp4` (solid).
-2. **3 pola reveal baru** di `engine.html` + routing: `proses` (rantai HORIZONTAL, panah →), `struktur` (pohon top-down, root+children, maks ~5-6 node), `angka` (angka besar terpusat, fade-in tegas). Lihat `renderers/reveal/patterns/README.md` untuk detail tiap pola. Ikuti pola fungsi `buildChain`/`buildCompare` yang sudah ada.
-3. **Ken Burns** (`renderers/ken_burns/ken_burns.py`) — lihat docstring di file itu untuk spesifikasi lengkap. Pertimbangkan ffmpeg `zoompan` filter (lebih cepat di M2 daripada render frame manual).
-4. **Sambungkan renderer ke dispatcher** (ganti baris TODO `print(...)` jadi panggilan renderer asli).
+**Full pipeline `python build.py --judul "..."` sudah jalan end-to-end**: semua illustration (Ken Burns) + semua reveal (5 pola) + shot-list.txt dirender sekaligus.
 
-### 🔮 FASE MENDATANG (jangan kerjakan sekarang)
+### ⛔ BELUM / FASE MENDATANG (jangan kerjakan sekarang)
 - `renderers/data/` — bar, timeline, peta. Belum didesain detail.
+- **Pan kiri-kanan** untuk Ken Burns — ditunda sampai ada kebutuhan nyata. Semua shot saat ini zoom anchor tengah.
 
 ## Keputusan terkunci (JANGAN diubah tanpa diminta)
 
@@ -61,8 +59,14 @@ Prinsip: yang sering diubah (config) terpisah dari yang jarang (core). Semua DNA
 **Ken Burns:**
 - zoom SELALU anchor tengah. Tools TIDAK membaca komposisi (Shot Size/Camera Angle ada di dalam string `visual`, murni untuk generate gambar + ilusi arah, bukan field tersendiri).
 - motion: prioritas `shot.motion` (eksplisit di JSON) MENANG di atas default. Kalau `motion` kosong → derive dari weight via config: heavy→zoom-in, medium→alternate, light→zoom-out. `alternate` = selang-seling deterministik per kemunculan medium (medium ke-1 in, ke-2 out, ke-3 in, ...) — BUKAN acak, harus reproducible. Semua default ini ada di config/motion.json (ken_burns.motion_default), gampang diubah tanpa sentuh kode.
-- kedalaman zoom & easing dari `config/motion.json`. ease-out di ujung (gerak melambat → aman dipotong di CapCut).
+- kedalaman zoom dari `config/motion.json`.
+- **Easing: smoothstep ease-in-out** `p = t²(3−2t)` di mana `t = n/(n_frames−1)`. Mulai pelan, tengah kencang, akhir pelan — seperti CapCut. JANGAN ganti ke ease-out saja.
+- **Anti-jitter via 4× supersampling**: pipeline `scale=eval=frame:w='4×base_w×z':h=-2:bilinear → crop 7680×4320 (tetap) → scale 1920×1080:lanczos`. Setiap step 2-px di ruang 4× = 0.5 px di output → di bawah threshold persepsi. JANGAN kembali ke zoompan (jitter) atau scale+crop 1× (staircase tangga). Konstanta `SS = 4` ada di atas file `ken_burns.py`.
 - output MP4 solid full screen, TANPA transparansi.
+
+**Reveal — `applyDnaTags()` whitelist:** teks dari narasi.json di-HTML-escape dulu (`&`, `<`, `>`) lalu tag semantik dibalik selektif via regex: `<accent>` → `<span class="dna-accent">`, `<accent-dark>` → `<span class="dna-accent-dark">`, `<vignette>` → `<span class="dna-vignette">`, `<br>` → `<br>`. Semua nilai teks (termasuk `value` pada pola angka) **WAJIB** dilewatkan `String()` sebelum diproses — angka numerik seperti `40` atau `775` akan crash tanpa ini karena tipe `number` tidak punya `.replace()`.
+
+**Reveal — base64 URL encoding:** payload dikirim via URL parameter `?data=...`. Base64 mentah mengandung karakter `+` yang oleh `URLSearchParams.get()` di browser diubah jadi spasi → `JSON.parse()` gagal → render kosong. **Wajib** URL-encode base64 sebelum masuk URL: `_urlquote(base64.b64encode(json.dumps(payload).encode()).decode(), safe="")`. Sudah terbukti bug ini susah dideteksi (hanya muncul untuk nilai tertentu seperti "40", tidak muncul untuk "4").
 
 **Durasi (illustration):** dihitung TOOLS dari `text` (jumlah kata) ÷ wpm[weight] + jeda_cerna[weight] + buffer. BUKAN dari AI. wpm **terkalibrasi dari suara asli**: heavy 105, medium 125, light 150 (di `config/motion.json`). Reveal TIDAK pakai durasi (freeze, diatur di CapCut).
 
@@ -94,7 +98,7 @@ python build.py --judul "..." --only reveal          # satu tipe
 python build.py --judul "..." --wpm-heavy 100         # override wpm
 ```
 
-Saat ini menghasilkan shot-list.txt + lapor gambar hilang; render aset menyusul setelah renderer diisi.
+Menghasilkan: semua aset illustration (Ken Burns MP4) + reveal (ProRes .mov per poin) + shot-list.txt. Gambar hilang dilaporkan di akhir tanpa menghentikan render.
 
 ## Setup environment (Mac M2)
 
@@ -104,14 +108,16 @@ pip3 install playwright --break-system-packages
 python3 -m playwright install chromium
 ```
 
-## Urutan kerja yang disarankan untuk Vibe Code
+## Urutan kerja untuk Vibe Code — status
 
-1. Integrasikan reveal yang sudah teruji (`_reveal_render_TESTED.py` → `reveal.py`) ke dispatcher. Tes pola sebab-akibat & perbandingan via `build.py` end-to-end dulu (ini paling cepat menang karena kode sudah terbukti).
-2. Tambah 3 pola reveal baru (proses, struktur, angka) di engine.html. Tes satu per satu.
-3. Bikin Ken Burns. Eksplorasi ffmpeg `zoompan`. Tes dengan 1 gambar dummy dulu.
-4. Sambungkan semua ke dispatcher, tes full pipeline dengan gambar nyata.
+- ✅ 1. Integrasikan reveal (`reveal.py`) ke dispatcher. Pola sebab-akibat & perbandingan teruji.
+- ✅ 2. Tambah 3 pola reveal baru (proses, struktur, angka) di engine.html. Teruji.
+- ✅ 3. Ken Burns: smoothstep ease-in-out + 4× supersampling. Teruji, gerak mulus.
+- ✅ 4. Sambungkan semua ke dispatcher. Full pipeline `python build.py` teruji end-to-end.
 
-**Setiap tahap: render → cek hasil visual → baru lanjut.** Jangan bikin semua sekaligus tanpa verifikasi. Pemilik suka pushback langsung & verifikasi nyata, bukan asumsi.
+**Pipeline inti selesai.** Yang tersisa: `renderers/data/` (fase mendatang, belum didesain).
+
+**Prinsip kerja yang berlaku:** render → cek hasil visual → baru lanjut. Jangan bikin semua sekaligus tanpa verifikasi. Pemilik suka pushback langsung & verifikasi nyata, bukan asumsi.
 
 ## Prinsip gaya kerja (penting)
 

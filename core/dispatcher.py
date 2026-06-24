@@ -11,6 +11,7 @@ from pathlib import Path
 from .json_reader import baca_narasi, urutan_global
 from .shot_list import buat_shot_list
 from renderers.reveal.reveal import render_reveal
+from renderers.ken_burns.ken_burns import render_illustration, reset_alternate_counter
 
 
 def load_config(narra_root: Path):
@@ -33,6 +34,8 @@ def build(judul: str, narra_root: Path, only: str = None, wpm_override: dict = N
     if wpm_override:
         motion["wpm"].update(wpm_override)
 
+    reset_alternate_counter()  # counter medium alternate deterministik per-run
+
     out = konten / "output"
     (out / "illustration").mkdir(parents=True, exist_ok=True)
     (out / "reveal").mkdir(parents=True, exist_ok=True)
@@ -46,14 +49,16 @@ def build(judul: str, narra_root: Path, only: str = None, wpm_override: dict = N
             continue
 
         if t == "illustration":
-            img = konten / "images" / f"bab{no_bab}" / f"{no_shot}.jpg"
-            if not img.exists():
-                skipped.append(f"bab{no_bab}/shot{no_shot} (cari: {img.name})")
+            img_dir = konten / "images" / f"bab{no_bab}"
+            img = next(
+                (img_dir / f"{no_shot}{ext}" for ext in (".jpg", ".jpeg")
+                 if (img_dir / f"{no_shot}{ext}").exists()),
+                None,
+            )
+            if img is None:
+                skipped.append(f"bab{no_bab}/shot{no_shot} (cari: {no_shot}.jpg/.jpeg)")
                 continue
-            # TODO (Vibe Code): panggil renderers.ken_burns.render_illustration(...)
-            #   dari renderers.ken_burns.ken_burns import render_illustration
-            #   render_illustration(img, shot, no_bab, no_shot, dna, motion, out/'illustration'/f'bab{no_bab}')
-            print(f"[ken_burns] bab{no_bab}/shot{no_shot}  (RENDERER BELUM DIISI)")
+            render_illustration(img, shot, no_bab, no_shot, dna, motion, out / "illustration" / f"bab{no_bab}")
 
         elif t == "reveal":
             render_reveal(shot, no_bab, no_shot, dna, motion, out / "reveal")

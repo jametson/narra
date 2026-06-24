@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(convert --version)",
+      "Bash(python3 -c \"from PIL import Image; print\\('PIL ok'\\)\")",
+      "Bash(\"/Users/alamlistyadi/Documents/Konten/Buka Berkas/narra/.venv/bin/python3\" -c \"from PIL import Image; print\\('PIL ok'\\)\")",
+      "Read(//tmp/**)",
+      "Read(//private/tmp/**)",
+      "Bash(python3 -)",
+      "Bash(python3 build.py --judul \"pasal_karet\")"
+    ]
+  }
+}
