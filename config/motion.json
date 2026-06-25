@@ -9,9 +9,16 @@
   },
 
   "jeda_cerna_detik": {
-    "_catatan": "ditambahkan SETELAH durasi baca. Heavy butuh hening untuk dicerna; light hampir tanpa jeda.",
+    "_catatan": "long (16:9) — ditambahkan SETELAH durasi baca. Heavy butuh hening untuk dicerna; light hampir tanpa jeda.",
     "heavy": 3.0,
     "medium": 1.0,
+    "light": 0.0
+  },
+
+  "jeda_cerna_detik_short": {
+    "_catatan": "short (9:16) — jauh lebih pendek, pacing cepat. Heavy tetap ada sedikit napas.",
+    "heavy": 0.5,
+    "medium": 0.2,
     "light": 0.0
   },
 
@@ -21,17 +28,24 @@
   },
 
   "ken_burns": {
-    "_catatan": "kedalaman zoom per weight [mulai, selesai]. Heavy paling subtle (nahan). Light boleh lebih dalam. zoom>1 = in, urutan terbalik = out. Easing ease-out di ujung.",
+    "_catatan": "kedalaman zoom per weight [mulai, selesai]. Heavy paling subtle (nahan). Light boleh lebih dalam. zoom>1 = in, urutan terbalik = out.",
     "zoom": {
-      "heavy":  [1.00, 1.08],
-      "medium": [1.00, 1.12],
-      "light":  [1.12, 1.00]
+      "_catatan": "long (16:9) — subtle, durasi panjang.",
+      "heavy":  [1.00, 1.10],
+      "medium": [1.00, 1.14],
+      "light":  [1.00, 1.18]
+    },
+    "zoom_short": {
+      "_catatan": "short (9:16) — lebih dalam karena durasi pendek & frame vertikal butuh energi lebih.",
+      "heavy":  [1.00, 1.12],
+      "medium": [1.00, 1.16],
+      "light":  [1.00, 1.20]
     },
     "motion_default": {
       "_catatan": "dipakai bila field 'motion' di JSON kosong. 'alternate' = selang-seling in/out deterministik per kemunculan medium.",
       "heavy": "zoom-in",
-      "medium": "alternate",
-      "light": "zoom-out"
+      "medium": "zoom-in",
+      "light": "zoom-in"
     },
     "anchor": "center",
     "easing": "ease-out"
@@ -41,5 +55,43 @@
     "_catatan": "Cara A: tiap poin muncul lalu FREEZE. anim_masuk_detik = durasi animasi muncul; hold_detik = lama freeze (ditarik lagi di CapCut).",
     "anim_masuk_detik": 0.55,
     "hold_detik": 2.0
+  },
+
+  "dramatic": {
+    "_catatan": "Pola reveal dramatic. Urutan tiap kata: pop (kecil→besar) → tahan (besar di tengah) → settle (besar→slot). hold_detik = freeze akhir yg bisa ditarik di CapCut. Slot terakhir selalu (50,50) scale 1.0 = klimaks. Posisi x%,y% dari stage (0=kiri/atas, 100=kanan/bawah).",
+    "font_tengah_px": 130,
+    "pop_detik": 0.3,
+    "pop_scale_awal": 0.15,
+    "tahan_detik": 1.0,
+    "settle_detik": 0.4,
+    "hold_detik": 2.0,
+    "pudar_settle": 0.7,
+    "layout": {
+      "1": [
+        {"x": 50, "y": 50, "scale": 1.0}
+      ],
+      "2": [
+        {"x": 30, "y": 30, "scale": 0.45},
+        {"x": 50, "y": 50, "scale": 1.0}
+      ],
+      "3": [
+        {"x": 28, "y": 28, "scale": 0.50},
+        {"x": 70, "y": 68, "scale": 0.25},
+        {"x": 50, "y": 50, "scale": 1.0}
+      ],
+      "4": [
+        {"x": 26, "y": 26, "scale": 0.30},
+        {"x": 72, "y": 34, "scale": 0.25},
+        {"x": 32, "y": 80, "scale": 0.45},
+        {"x": 50, "y": 50, "scale": 1.0}
+      ],
+      "5": [
+        {"x": 82, "y": 72, "scale": 0.33},
+        {"x": 26, "y": 26, "scale": 0.30},
+        {"x": 72, "y": 34, "scale": 0.25},
+        {"x": 32, "y": 80, "scale": 0.45},
+        {"x": 50, "y": 50, "scale": 1.0}
+      ]
+    }
   }
 }

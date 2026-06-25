@@ -39,6 +39,7 @@ Satu file per video. Output Layer 4. Dibaca semua renderer (tiap renderer filter
   "type": "illustration",
   "weight": "heavy",          // heavy | medium | light — nentuin durasi & motion default
   "motion": "zoom-in",        // OPSIONAL: zoom-in | zoom-out. Kalau kosong → default dari weight
+  "anchor": "center",         // OPSIONAL: center (default) | left | right — titik zoom
   "visual": "<Shot Size>, <Camera Angle>, <deskripsi adegan harfiah>, <lokasi> <tahun>-an",
   "text": "<narasi>"
 }
@@ -46,7 +47,8 @@ Satu file per video. Output Layer 4. Dibaca semua renderer (tiap renderer filter
 
 - `weight` → durasi (via text+wpm+jeda cerna) & motion default (heavy=zoom-in, medium=alternate, light=zoom-out)
 - `motion` opsional → kalau Layer 4 yakin dari nuansa narasi, isi; kalau tidak, tools derive dari weight
-- `visual` → diawali **Shot Size** lalu **Camera Angle** (dipisah koma), baru deskripsi adegan harfiah, diakhiri tag `<lokasi> <tahun>-an`. Default komposisi: `Medium Shot, Eye-Level Shot`. Dua istilah kamera ini sah (bukan "kata terlarang"). Tools TIDAK membaca komposisi — itu murni untuk generate gambar (zoom tools selalu tengah).
+- `anchor` opsional → titik zoom. Default `center` (anchor tengah, aman untuk semua shot). `left` = zoom dari/ke kiri (subjek di kiri frame); `right` = zoom dari/ke kanan. Diisi kalau subjek utama jelas condong ke salah satu sisi.
+- `visual` → diawali **Shot Size** lalu **Camera Angle** (dipisah koma), baru deskripsi adegan harfiah, diakhiri tag `<lokasi> <tahun>-an`. Default komposisi: `Medium Shot, Eye-Level Shot`. Dua istilah kamera ini sah (bukan "kata terlarang"). Tools TIDAK membaca komposisi — itu murni untuk generate gambar.
 - Gambar dicari di `images/bab{N}/{no_shot}.jpg`. Kalau tidak ada → skip + laporan
 
 ---
@@ -117,6 +119,29 @@ Field `pattern` nentuin sub-struktur. Tiap pola punya atribut beda.
 }
 ```
 > Default build-up: fade-in tegas (bukan count-up). Variasi count-up bisa ditambah nanti.
+
+---
+
+### pattern: `dramatic` (penekanan kata besar → susun tumpukan)
+```json
+{
+  "type": "reveal",
+  "pattern": "dramatic",
+  "words": [
+    { "text": "40 Gangguan Jiwa Berat", "accent": true },
+    { "text": "Skizofrenia" },
+    { "text": "Depresi Kronis" },
+    { "text": "GILA", "accent": true }
+  ],
+  "text": "<narasi>"
+}
+```
+- `words[]`: frasa yang ditekankan, urutan = urutan kemunculan. Maks **4 words** (>4 → ambil 4 pertama + warning).
+- `accent` opsional per-word: `true` = teks merah DNA.
+- Mekanisme Cara A: tiap word muncul besar di tengah → ease-out ke slot posisinya → FREEZE. Word terakhir tetap besar di tengah (klimaks).
+- Words yang sudah settle: tetap terlihat, ukuran kecil, opacity `pudar_settle` (default 0.7) — membentuk "tumpukan" latar.
+- Layout posisi slot dikonfigurasi di `config/motion.json` key `dramatic.layout.{n_words}`. Sesuaikan di sana untuk tuning komposisi.
+- TANPA rotasi. Tegak, tegas.
 
 ---
 

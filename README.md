@@ -11,8 +11,13 @@ brew install ffmpeg
 pip3 install playwright --break-system-packages
 python3 -m playwright install chromium
 
-# jalanin
-python build.py --judul "Contoh - Sumpah yang Diingkari"
+# batch build
+python build.py --judul "test"
+python build.py --judul "test" --format short   # output 9:16
+
+# ad-hoc inject (satu shot, tanpa konteks bab)
+python build.py --image gambar.jpg              # illustration, weight medium default
+python build.py --input shot.json               # reveal atau illustration dari JSON
 ```
 
 ## Struktur
@@ -23,5 +28,6 @@ python build.py --judul "Contoh - Sumpah yang Diingkari"
 - `SPEC-narasi-json.md` — format input.
 
 ## Status singkat
-- ✅ Pipeline inti selesai: Ken Burns (illustration → MP4) + Reveal semua 5 pola + shot-list
+- ✅ Pipeline inti selesai: Ken Burns (illustration → MP4, long & short) + Reveal 6 pola (sebab-akibat, perbandingan, proses, struktur, angka, dramatic) + shot-list
+- ✅ Ad-hoc inject (`--image` / `--input`) — render satu shot flat ke `adhoc/{timestamp}/`, tanpa konteks bab
 - ⛔ `renderers/data/` (bar/timeline/peta) — fase mendatang, belum didesain

@@ -6,6 +6,7 @@ Status: kerangka + bagian fungsional (json_reader, duration, shot_list sudah jal
 Bagian render (ken_burns, reveal) memanggil renderer yang akan diisi saat Vibe Code.
 """
 import json
+from datetime import datetime
 from pathlib import Path
 
 from .json_reader import baca_narasi, urutan_global
@@ -20,10 +21,11 @@ def load_config(narra_root: Path):
     return dna, motion
 
 
-def build(judul: str, narra_root: Path, only: str = None, wpm_override: dict = None):
+def build(judul: str, narra_root: Path, only: str = None, wpm_override: dict = None, fmt: str = "long"):
     """
     judul = nama folder di konten/
     only  = None (semua) | 'illustration' | 'reveal' | 'data'  (filter tipe)
+    fmt   = 'long' (16:9, default) | 'short' (9:16)
     """
     konten = narra_root / "konten" / judul
     narasi_path = konten / "narasi.json"
@@ -58,7 +60,7 @@ def build(judul: str, narra_root: Path, only: str = None, wpm_override: dict = N
             if img is None:
                 skipped.append(f"bab{no_bab}/shot{no_shot} (cari: {no_shot}.jpg/.jpeg)")
                 continue
-            render_illustration(img, shot, no_bab, no_shot, dna, motion, out / "illustration" / f"bab{no_bab}")
+            render_illustration(img, shot, no_bab, no_shot, dna, motion, out / "illustration" / f"bab{no_bab}", fmt=fmt)
 
         elif t == "reveal":
             render_reveal(shot, no_bab, no_shot, dna, motion, out / "reveal")
@@ -72,3 +74,55 @@ def build(judul: str, narra_root: Path, only: str = None, wpm_override: dict = N
     print(f"\n✓ shot-list.txt ditulis: {out/'shot-list.txt'}")
     if skipped:
         print(f"⚠ {len(skipped)} gambar tidak ditemukan (lihat shot-list).")
+
+
+def build_adhoc(shot, narra_root, image_path=None, out_dir=None, fmt="long", wpm_override=None):
+    """
+    Render satu shot tunggal tanpa konteks bab penuh (jalur ad-hoc inject).
+
+    shot       : dict shot telanjang (type/pattern + field), sudah di-parse dari JSON
+    narra_root : Path root Narra
+    image_path : Path gambar — wajib kalau type='illustration', diabaikan untuk reveal
+    out_dir    : Path folder output; default = narra_root/adhoc/{timestamp}
+    fmt        : 'long' (default) | 'short'
+    wpm_override : dict override wpm per weight (opsional)
+    """
+    dna, motion = load_config(narra_root)
+    if wpm_override:
+        motion["wpm"].update(wpm_override)
+
+    if out_dir is None:
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        out_dir = narra_root / "adhoc" / ts
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    t = shot.get("type")
+
+    # Default weight medium — HANYA jalur ad-hoc.
+    # Jalur --judul reguler wajib weight eksplisit (weight kosong harus error keras di sana).
+    if t == "illustration" and not shot.get("weight"):
+        shot = {**shot, "weight": "medium"}
+
+    if t == "illustration":
+        if not image_path:
+            print("[adhoc] Error: --image wajib untuk shot illustration")
+            return
+        img = Path(image_path)
+        if not img.exists():
+            print(f"[adhoc] Error: gambar tidak ditemukan: {img}")
+            return
+        reset_alternate_counter()
+        render_illustration(img, shot, 1, 1, dna, motion, out_dir, fmt=fmt)
+        print(f"\n✓ Output: {out_dir / '1.mp4'}")
+
+    elif t == "reveal":
+        render_reveal(shot, 1, 1, dna, motion, out_dir, flat=True)
+        print(f"\n✓ Output: {out_dir}/")
+
+    elif t == "data":
+        print("[adhoc] tipe data belum diimplementasi, skip")
+
+    else:
+        print(f"[adhoc] Error: tipe tidak dikenali: {t!r}")

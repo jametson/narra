@@ -7,8 +7,10 @@
 <style>
   :root{
     --paper:#d9c9a8; --paper-deep:#c8b48d;
-    --ink:#f2efeb; --ink-soft:#5a4f3c; --line:#8a7656;
-    --accent:#C62828; --accent-dark:#9A1F1F; --vignette:rgba(20,14,6,0.55);
+    /* ink dinaikin balik dikit — di bg gelap, manila murni jadi kurang pop.
+       E8DCC0 = kompromi: masih manila, tapi lebih kebaca di zona gelap */
+    --ink:#E8DCC0; --ink-dark:#5a4f3c; --line:#9a8460;
+    --accent:#C62828; --vignette:rgba(20,14,6,0.55);
   }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{width:1920px;height:1080px;overflow:hidden;
@@ -19,26 +21,38 @@
   #bg{background:radial-gradient(120% 90% at 18% 12%, #e4d4b0 0%, var(--paper) 42%, var(--paper-deep) 100%)}
   #bg::before{content:"";position:absolute;inset:0;opacity:.10;mix-blend-mode:multiply;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-  #bg::after{content:"";position:absolute;inset:0;
+  /* #bg::after{content:"";position:absolute;inset:0;
     background:radial-gradient(70% 60% at 15% 10%, rgba(255,245,220,.35), transparent 55%),
-               radial-gradient(130% 120% at 60% 55%, transparent 45%, var(--vignette) 100%)}
+               radial-gradient(130% 120% at 60% 55%, transparent 45%, var(--vignette) 100%)} */
   #content{position:absolute;inset:0;padding:90px 150px}
+
+  /* === SCRIM: kunci utama buat bg gelap & kontras-tinggi ===
+     Tiap blok teks dikasih scrim radial halus di belakangnya biar teks
+     punya "alas" konsisten, nggak peduli foto di belakang terang/gelap.
+     Diterapkan ke wrapper tiap pattern. */
+  .chain,.proses,.angka-wrap,.strukt,.compare{position:relative}
+  /* .chain::before,.proses-wrap::before,.angka-wrap::before,.strukt-wrap::before,.compare::before{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(60% 50% at 50% 50%, rgba(20,14,6,0.38), transparent 75%)} */
+  .chain>*,.proses-wrap>*,.angka-wrap>*,.strukt-wrap>*,.compare>*{position:relative;z-index:1}
+
   .chain{display:flex;flex-direction:column;justify-content:center;height:100%}
   .node{display:flex;align-items:center;gap:34px;opacity:0;transform:translateY(22px)}
   .node.show{opacity:1;transform:translateY(0)}
   .node .ic{flex:none;width:96px;height:96px;border:3px solid var(--ink);border-radius:50%;
     display:flex;align-items:center;justify-content:center;background:rgba(255,250,235,.25)}
   .node .ic svg{width:50px;height:50px;stroke:var(--ink);stroke-width:2;fill:none;
-    stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4))}
-  .node .tx{font-size:46px;font-weight:700;letter-spacing:.5px;line-height:1.15;color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,0.45),0 0 2px rgba(0,0,0,0.3)}
-  .node.accent .ic{border-color:var(--accent-dark);background:rgba(154,31,31,.08)}
-  .node.accent .ic svg{stroke:var(--accent-dark)}
-  .node.accent .tx{color:var(--accent-dark);text-shadow:0 1px 4px rgba(0,0,0,0.55),0 0 6px rgba(0,0,0,0.4)}
+    stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.6))}
+  .node .tx{font-size:46px;font-weight:700;letter-spacing:.5px;line-height:1.15;color:var(--ink);
+    text-shadow:0 2px 4px rgba(0,0,0,0.7),0 0 8px rgba(0,0,0,0.45)}
+  .node.accent .ic{border-color:var(--accent);background:rgba(154,31,31,.08)}
+  .node.accent .ic svg{stroke:var(--accent)}
+  .node.accent .tx{color:var(--accent);text-shadow:0 1px 1px rgba(0,0,0,0.9),0 2px 5px rgba(0,0,0,0.8),0 0 10px rgba(0,0,0,0.55)}
   .arrow{width:96px;display:flex;justify-content:center;align-items:center;height:56px;opacity:0}
   .arrow.show{opacity:1}
   .arrow svg{width:38px;height:38px;stroke:var(--ink);stroke-width:2;fill:none;
-    stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4))}
-  .proses-wrap{display:flex;align-items:center;height:100%}
+    stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.6))}
+  .proses-wrap{display:flex;align-items:center;height:100%;position:relative}
   .proses{display:flex;flex-direction:row;align-items:flex-start;justify-content:center;gap:0;width:100%}
   .proses .node{flex-direction:column;align-items:center;gap:18px;flex:1;max-width:320px;text-align:center;padding:0 12px}
   .proses .node .ic{width:80px;height:80px}
@@ -47,44 +61,74 @@
   .arrow-h{flex:none;width:64px;height:80px;display:flex;align-items:center;justify-content:center;opacity:0}
   .arrow-h.show{opacity:1}
   .arrow-h svg{width:38px;height:38px;stroke:var(--ink);stroke-width:2;fill:none;
-    stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.4))}
+    stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.6))}
   .angka-wrap{display:flex;align-items:center;justify-content:center;height:100%}
   .node.angka{flex-direction:column;align-items:center;gap:28px;justify-content:center;text-align:center}
-  .angka .val{font-size:200px;font-weight:700;line-height:1;letter-spacing:-4px;color:var(--ink);text-shadow:0 2px 8px rgba(0,0,0,0.45),0 0 3px rgba(0,0,0,0.3)}
-  .angka .val.accent{color:var(--accent-dark);text-shadow:0 2px 8px rgba(0,0,0,0.55),0 0 4px rgba(0,0,0,0.4)}
-  .angka .lbl{font-size:34px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,0.45),0 0 2px rgba(0,0,0,0.3)}
-  .strukt-wrap{display:flex;align-items:center;justify-content:center;height:100%}
+  .angka .val{font-size:200px;font-weight:700;line-height:1;letter-spacing:-4px;color:var(--ink);
+    text-shadow:0 3px 10px rgba(0,0,0,0.7),0 0 6px rgba(0,0,0,0.45)}
+  .angka .val.accent{color:var(--accent);text-shadow:0 1px 1px rgba(0,0,0,0.9),0 3px 10px rgba(0,0,0,0.8),0 0 12px rgba(0,0,0,0.55)}
+  .angka .lbl{font-size:34px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--ink);
+    text-shadow:0 2px 4px rgba(0,0,0,0.7),0 0 8px rgba(0,0,0,0.45)}
+  .strukt-wrap{display:flex;align-items:center;justify-content:center;height:100%;position:relative}
   .strukt{display:flex;flex-direction:column;align-items:center;gap:40px;width:100%}
   .strukt>.node{align-self:center;max-width:720px}
-  .strukt-sep{width:70%;height:2px;background:var(--line);opacity:0}
+  .strukt-sep{width:70%;height:2px;background:var(--line);opacity:0;
+    box-shadow:0 1px 3px rgba(0,0,0,0.5)}
   .strukt-sep.show{opacity:1}
   .strukt-children{display:flex;flex-direction:row;align-items:flex-start;justify-content:center;gap:0;width:100%}
   .strukt-children .node{flex-direction:column;align-items:center;gap:14px;flex:1;max-width:260px;text-align:center;padding:0 10px}
   .strukt-children .node .ic{width:76px;height:76px}
   .strukt-children .node .ic svg{width:42px;height:42px}
   .strukt-children .node .tx{font-size:32px}
+
+  /* === COMPARE / PERBANDINGAN === */
   .compare{display:flex;height:100%;align-items:stretch;position:relative}
+  /* gutter dilebarin (70->90px) + blok diangkat dikit via justify shift */
   .side{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:28px;
-    padding:60px 70px;text-align:center;opacity:0;transform:translateY(22px)}
+    padding:40px 90px;text-align:center;opacity:0;transform:translateY(22px)}
   .side.show{opacity:1;transform:translateY(0)}
+  /* angkat seluruh blok ~5% ke atas biar napas dari tumpukan kertas bawah */
+  .compare .side{transform:translateY(22px);margin-top:-5%}
+  .compare .side.show{transform:translateY(0)}
   .side .ic{width:120px;height:120px;display:flex;align-items:center;justify-content:center}
   .side .ic svg{width:86px;height:86px;stroke:var(--ink);stroke-width:1.6;fill:none;
-    stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(115, 99, 66, 0.4))}
-  .side .label{font-size:28px;letter-spacing:3px;text-transform:uppercase;color:var(--ink);font-weight:700;text-shadow:0 1px 3px rgba(115, 99, 66, 0.55),0 0 2px rgba(115, 99, 66, 0.4)}
-  .side .tx{font-size:42px;font-weight:700;line-height:1.2;color:var(--ink);text-shadow:0 1px 3px rgba(115, 99, 66, 0.55),0 0 2px rgba(115, 99, 66, 0.4)}
-  .side.right .ic svg{stroke:var(--accent-dark)}
-  .side.right .label{font-size:28px;letter-spacing:3px;text-transform:uppercase;color:var(--accent-dark);font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,0.55),0 0 2px rgba(0,0,0,0.4)}
-  .side.right .tx{color:var(--accent-dark);text-shadow:0 1px 3px rgba(0,0,0,0.55),0 0 2px rgba(0,0,0,0.4)}
+    stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.65))}
+  /* bendera (kanan) di-scale up dikit + stroke lebih tebal biar bobotnya
+     setara gembok kiri yang lebih padat */
+  .side.right .ic svg{width:94px;height:94px;stroke:var(--accent);stroke-width:1.9;
+    filter:drop-shadow(0 1px 2px rgba(0,0,0,0.8)) drop-shadow(0 0 4px rgba(0,0,0,0.5))}
+  .side .label{font-size:28px;letter-spacing:3px;text-transform:uppercase;color:var(--ink);font-weight:700;
+    text-shadow:0 2px 3px rgba(0,0,0,0.8),0 0 6px rgba(0,0,0,0.5)}
+  .side .tx{font-size:42px;font-weight:700;line-height:1.2;color:var(--ink);
+    text-shadow:0 2px 3px rgba(0,0,0,0.8),0 0 6px rgba(0,0,0,0.5);
+    min-height:2.5em}
+  .side.right .label{color:var(--accent);
+    text-shadow:0 1px 1px rgba(0,0,0,0.9),0 2px 4px rgba(0,0,0,0.85),0 0 8px rgba(0,0,0,0.55)}
+  /* body text kanan tetap ink netral (DNA: accent cuma di ikon+label) */
+
+  /* divider: tahan di zona terang dengan glow gelap */
   .divider{width:3px;background:linear-gradient(var(--line),transparent,var(--line));opacity:0;
-    transform:scaleY(.3);transform-origin:center}
+    transform:scaleY(.3);transform-origin:center;box-shadow:0 0 4px rgba(20,14,6,0.5)}
   .divider.show{opacity:1;transform:scaleY(1)}
+  /* VS chip: tint manila biar nyatu sepia, bukan abu netral */
   .vs{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;letter-spacing:3px;
-    color:var(--ink);background:rgba(217,201,168,.92);padding:8px 18px;border:2px solid var(--line);
-    border-radius:3px;text-transform:uppercase;opacity:0;text-shadow:0 1px 3px rgba(0,0,0,0.45),0 0 2px rgba(0,0,0,0.3)}
+    color:var(--ink-dark);background:rgba(217,201,168,.92);padding:8px 18px;border:2px solid var(--line);
+    border-radius:3px;text-transform:uppercase;opacity:0;
+    box-shadow:0 2px 6px rgba(20,14,6,0.45)}
   .vs.show{opacity:1}
-  .dna-accent{color:var(--accent-dark)}
-  .dna-accent-dark{color:var(--ink-soft)}
+  .dna-accent{color:var(--accent)}
+  .dna-ink-dark{color:var(--ink-dark)}
   .dna-vignette{color:var(--line)}
+
+  /* === DRAMATIC === */
+  .dramatic-wrap{position:absolute;inset:0}
+  /* .dramatic-wrap::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(65% 55% at 50% 50%, rgba(20,14,6,0.42), transparent 78%)} */
+  /* font-size & color diset via JS (dari config) — bukan CSS */
+  .dword{position:absolute;transform-origin:center center;text-align:center;
+    max-width:1200px;z-index:1;will-change:transform,opacity}
+  .dword .dt{font-weight:700;line-height:1.1;letter-spacing:-1px;color:var(--ink);
+    text-shadow:0 3px 10px rgba(0,0,0,0.7),0 0 6px rgba(0,0,0,0.45)}
 </style>
 </head>
 <body>
@@ -111,7 +155,6 @@ function applyDnaTags(str){
   return str
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
     .replace(/&lt;accent&gt;/g,'<span class="dna-accent">').replace(/&lt;\/accent&gt;/g,'</span>')
-    .replace(/&lt;accent-dark&gt;/g,'<span class="dna-accent-dark">').replace(/&lt;\/accent-dark&gt;/g,'</span>')
     .replace(/&lt;vignette&gt;/g,'<span class="dna-vignette">').replace(/&lt;\/vignette&gt;/g,'</span>')
     .replace(/&lt;br&gt;/g,'<br>');
 }
@@ -194,10 +237,42 @@ function buildAngka(value, label, accent, upto){
   outer.appendChild(el);
   content.appendChild(outer);
 }
+function buildDramatic(words, slots, pudar, fontPx, inkColor, accentColor, step){
+  const wrap=document.createElement('div'); wrap.className='dramatic-wrap';
+  const shadowBig='0 1px 1px rgba(0,0,0,.9),0 3px 12px rgba(0,0,0,.8),0 0 14px rgba(0,0,0,.6)';
+  const shadowSettle='0 2px 6px rgba(0,0,0,.65),0 0 4px rgba(0,0,0,.4)';
+  words.forEach((w,i)=>{
+    const el=document.createElement('div'); el.className='dword';
+    const dt=document.createElement('div'); dt.className='dt';
+    dt.style.fontSize=fontPx+'px';
+    dt.innerHTML=applyDnaTags(w.text||'');
+    el.appendChild(dt);
+    const slot=slots[i]||{x:50,y:50,scale:1.0};
+    if(i < step-1){
+      // settled: di slot, selalu warna ink (apapun accent-nya)
+      el.style.left=slot.x+'%'; el.style.top=slot.y+'%';
+      el.style.transform='translate(-50%,-50%) scale('+slot.scale+')';
+      el.style.opacity=pudar;
+      dt.style.color=inkColor; dt.style.textShadow=shadowSettle;
+    } else if(i===step-1){
+      // current: di tengah, tersembunyi — Playwright drive warna & visibilitas
+      el.style.left='50%'; el.style.top='50%';
+      el.style.transform='translate(-50%,-50%) scale(1)';
+      el.style.opacity='0';
+    } else {
+      el.style.display='none';
+    }
+    wrap.appendChild(el);
+  });
+  content.appendChild(wrap);
+}
 if(payload.pattern==='perbandingan') buildCompare(payload.items, step);
 else if(payload.pattern==='proses') buildProses(payload.items, step);
 else if(payload.pattern==='struktur') buildStrukt(payload.root||{}, payload.children||[], step);
 else if(payload.pattern==='angka') buildAngka(payload.value||'', payload.label||'', !!payload.accent, step);
+else if(payload.pattern==='dramatic') buildDramatic(
+  payload.words||[], payload.slots||[], payload.pudar||0.7,
+  payload.font_tengah_px||130, payload.ink_color||'#E8DCC0', payload.accent_color||'#C62828', step);
 else buildChain(payload.items, step);
 window.__READY__ = true;
 </script>

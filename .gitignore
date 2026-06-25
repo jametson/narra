@@ -18,3 +18,5 @@ venv/
 *.mov
 *.mp4
 !renderers/**/*.example.*
+
+diff_*.txt

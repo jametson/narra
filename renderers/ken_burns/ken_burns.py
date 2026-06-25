@@ -1,27 +1,20 @@
 """
 renderers/ken_burns/ken_burns.py — Ken Burns effect untuk shot illustration.
 
-Input : path gambar 2K JPG 16:9, shot dict, config dna/motion
-Output: MP4 H.264 (yuv420p, crf 16), 1920×1080, 30fps, TANPA audio
+Input : path gambar, shot dict, config dna/motion, fmt ('long'|'short')
+Output: MP4 H.264 (yuv420p, crf 16), dimensi dari dna kanvas profil, 30fps, TANPA audio
+  long  → 1920×1080 (16:9)
+  short → 1080×1920 (9:16)
 
 Pendekatan: scale 4× supersampling + fixed crop + lanczos downscale.
+  1. scale gambar ke SS×base_w×z wide per-frame (bilinear, cepat)
+  2. crop TETAP SS×W × SS×H — posisi dihitung dari n via z_expr (bukan iw/ih)
+     PENTING: iw/ih di crop filter tidak dievaluasi per frame → pakai n-based expr
+  3. scale turun ke W×H via lanczos
 
-Kenapa bukan zoompan:
-  zoompan mengkuantisasi posisi crop ke pixel integer di ruang INPUT → jitter untuk
-  gerakan lambat (heavy zoom 0.08 over 10s = 0.3 px/frame → loncat setiap 3 frame).
-
-Kenapa bukan scale+crop 1×:
-  Dimensi output harus genap (yuv420p). Dengan langkah 2-px di skala 1×, zoom berubah
-  tiap ~4 frame untuk heavy weight → terasa "tangga" (staircase).
-
-Solusi — 4× supersampling:
-  1. scale gambar ke SS×base_w wide (SS=4) — lebar berubah tiap frame (step 2-px di
-     skala 4× = 0.5-px di output → tidak terlihat)
-  2. crop TETAP SS×1920 × SS×1080 dari tengah — posisi berubah tiap frame halus
-  3. scale turun ke 1920×1080 via lanczos — anti-aliasing + kualitas
-
-Easing: smoothstep ease-in-out: p = t²(3−2t)
-  Mulai pelan, tengah kencang, akhir pelan — seperti CapCut.
+Easing: long = smoothstep ease-in-out p = t²(3−2t); short = ease-out p = 1−(1−t)³.
+Anchor: center (default) | left | right — dari field 'anchor' di shot JSON.
+Zoom: profil 'zoom' (long) atau 'zoom_short' (short) dari motion.json.
 """
 
 import json, subprocess
@@ -29,7 +22,7 @@ from pathlib import Path
 
 _alt_counter = 0
 
-SS = 4  # supersampling factor; naikkan kalau masih terlihat tangga, turunkan bila terlalu lambat
+SS = 8  # supersampling factor; 8 = loncatan 2px di ruang SS = 0.25px output (hampir tak terlihat)
 
 
 def reset_alternate_counter():
@@ -49,29 +42,37 @@ def _get_image_dims(path):
     return s["width"], s["height"]
 
 
-def render_illustration(image_path, shot, bab_no, shot_no, dna, motion_cfg, out_dir):
+def render_illustration(image_path, shot, bab_no, shot_no, dna, motion_cfg, out_dir, fmt="long"):
     """
     Render satu shot illustration → MP4 Ken Burns.
 
-    image_path : Path ke file gambar (2K, 16:9 atau mendekati)
+    image_path : Path ke file gambar (sesuai AR format: 16:9 untuk long, 9:16 untuk short)
     shot       : dict dari narasi.json (type='illustration')
     bab_no     : str nomor bab
     shot_no    : str/int nomor shot (nama output: {shot_no}.mp4)
     dna        : config/dna.json
     motion_cfg : config/motion.json
     out_dir    : Path direktori output per bab (mis. output/illustration/bab1/)
+    fmt        : 'long' (16:9, default) | 'short' (9:16)
     """
     global _alt_counter
     from core.duration import durasi_shot
 
+    # --- dimensi output dari profil format ---
+    profil = dna["kanvas"]["profil"][fmt]
+    W, H   = profil["lebar"], profil["tinggi"]
+
     weight = shot.get("weight", "medium")
     text   = shot.get("text", "")
+    anchor = shot.get("anchor", "center")   # center | left | right
 
-    # --- durasi ---
-    dur        = durasi_shot(text, weight, motion_cfg)
-    total_secs = dur["total"]
-    fps        = dna.get("kanvas", {}).get("fps", 30)
-    n_frames   = max(2, round(total_secs * fps))
+    # --- durasi (jeda cerna berbeda untuk short) ---
+    jeda_key    = "jeda_cerna_detik_short" if fmt == "short" else "jeda_cerna_detik"
+    motion_eff  = {**motion_cfg, "jeda_cerna_detik": motion_cfg.get(jeda_key, motion_cfg["jeda_cerna_detik"])}
+    dur         = durasi_shot(text, weight, motion_eff)
+    total_secs  = dur["total"]
+    fps         = dna.get("kanvas", {}).get("fps", 30)
+    n_frames    = max(2, round(total_secs * fps))
 
     # --- arah motion ---
     shot_motion = shot.get("motion") or ""
@@ -85,36 +86,64 @@ def render_illustration(image_path, shot, bab_no, shot_no, dna, motion_cfg, out_
         else:
             direction = default
 
-    # --- zoom range dari config ---
-    z_cfg = motion_cfg["ken_burns"]["zoom"][weight]   # mis. [1.00, 1.08]
+    # --- zoom range: zoom_short untuk short, zoom untuk long ---
+    zoom_key = "zoom_short" if fmt == "short" else "zoom"
+    z_cfg    = motion_cfg["ken_burns"][zoom_key][weight]
     z_start, z_end = (z_cfg[0], z_cfg[1]) if direction == "zoom-in" else (z_cfg[1], z_cfg[0])
 
-    # --- scale-to-fill: hitung base_w agar gambar fill 1920×1080 di z=1.00 ---
+    # --- scale-to-fill: hitung base_w/base_h agar gambar fill W×H di z=1.00 ---
     img_w, img_h = _get_image_dims(image_path)
-    base_scale   = max(1920 / img_w, 1080 / img_h)
-    base_w       = img_w * base_scale   # >= 1920, bisa > 1920 untuk gambar non-16:9
+    base_scale   = max(W / img_w, H / img_h)
+    base_w       = img_w * base_scale   # >= W
+    base_h       = img_h * base_scale   # >= H
 
-    # --- ekspresi zoom dengan smoothstep ease-in-out ---
-    # t = n / (n_frames-1) ∈ [0,1]
-    # smoothstep(t) = t²(3 − 2t)  → 0 di t=0, 1 di t=1, derivatif 0 di kedua ujung
-    n1       = max(1, n_frames - 1)
-    t_expr   = f"n/{n1}"
-    ease     = f"({t_expr})*({t_expr})*(3-2*({t_expr}))"
-    z_expr   = f"({z_start:.6f})+({z_end:.6f}-{z_start:.6f})*({ease})"
+    # --- easing: smoothstep (long) atau ease-out kubik (short) ---
+    # Long: mulai pelan, tengah kencang, akhir pelan (CapCut-like, cocok untuk durasi panjang)
+    # Short: mulai kencang, melambat di akhir (gerak langsung terasa, pacing cepat)
+    n1     = max(1, n_frames - 1)
+    t_expr = f"n/{n1}"
+    if fmt == "short":
+        # ease-out cubic: 1-(1-t)^3, ditulis tanpa pow(a,b) — koma di dalam ekspresi
+        # diinterpretasi ffmpeg sebagai pemisah filter di chain
+        inv = f"(1-({t_expr}))"
+        ease = f"(1-{inv}*{inv}*{inv})"
+    else:
+        ease = f"({t_expr})*({t_expr})*(3-2*({t_expr}))"  # smoothstep ease-in-out
+
+    z_expr = f"({z_start:.6f})+({z_end:.6f}-{z_start:.6f})*({ease})"
 
     # --- pipeline 4× supersampling ---
-    # 1) scale ke SS×base_w wide (berubah per-frame via z_expr)
-    #    bilinear cukup untuk upscale — kualitas datang dari lanczos downscale
-    # 2) crop TETAP SS×1920 × SS×1080 dari tengah
-    # 3) scale turun ke 1920×1080 lanczos (anti-aliased)
-    crop_w   = 1920 * SS   # 7680
-    crop_h   = 1080 * SS   # 4320
-    w1_expr  = f"ceil({base_w * SS:.2f}*({z_expr})/2)*2"
+    # 1) scale ke SS×base_w×z wide per-frame (bilinear, cepat)
+    # 2) crop TETAP SS×W × SS×H
+    #    KRITIS: x/y dihitung dari z_expr (bukan iw/ih — iw tidak dievaluasi per frame di crop)
+    # 3) scale turun ke W×H lanczos
+    crop_w  = W * SS
+    crop_h  = H * SS
+    # w dan h KEDUANYA eksplisit dengan ceil-to-even yang sama persis.
+    # JANGAN pakai h=-2 (auto dari w): h=-2 quantize dari w yang sudah dibulatkan
+    # → h loncat tidak sinkron → y_expr mismatch → bounce vertikal per frame.
+    w1_expr = f"ceil({base_w * SS:.2f}*({z_expr})/2)*2"
+    h1_expr = f"ceil({base_h * SS:.2f}*({z_expr})/2)*2"
+
+    # x: geser horizontal sesuai anchor — pakai formula kuantisasi yang sama dengan w1_expr
+    # JANGAN pakai max()/min() — koma di dalam expr diinterpretasi ffmpeg sbg pemisah filter
+    # base_w >= W by design (scale-to-fill), jadi range_x >= 0 selalu
+    range_x = f"(ceil({base_w * SS:.2f}*({z_expr})/2)*2-{crop_w})"
+    if anchor == "left":
+        x_expr = "0"
+    elif anchor == "right":
+        x_expr = range_x
+    else:  # center
+        x_expr = f"{range_x}/2"
+
+    # y: selalu center — pakai formula kuantisasi yang sama dengan h1_expr
+    # Ini yang membuat y sinkron dengan tinggi aktual frame → tidak ada bounce vertikal
+    y_expr = f"(ceil({base_h * SS:.2f}*({z_expr})/2)*2-{crop_h})/2"
 
     vf = (
-        f"scale=eval=frame:w='{w1_expr}':h=-2:flags=bilinear,"
-        f"crop={crop_w}:{crop_h}:(iw-{crop_w})/2:(ih-{crop_h})/2,"
-        f"scale=1920:1080:flags=lanczos"
+        f"scale=eval=frame:w='{w1_expr}':h='{h1_expr}':flags=bilinear,"
+        f"crop={crop_w}:{crop_h}:{x_expr}:{y_expr},"
+        f"scale={W}:{H}:flags=lanczos"
     )
 
     # --- output ---
@@ -132,7 +161,8 @@ def render_illustration(image_path, shot, bab_no, shot_no, dna, motion_cfg, out_
         str(out_path),
     ]
 
-    print(f"  [ken_burns:{direction}] bab{bab_no}/shot{shot_no} — {total_secs:.1f}s ({dur['kata']} kata, {weight})")
+    anchor_tag = f",anchor:{anchor}" if anchor != "center" else ""
+    print(f"  [ken_burns:{direction}{anchor_tag}] bab{bab_no}/shot{shot_no} — {total_secs:.1f}s ({dur['kata']} kata, {weight}, {fmt})")
     result = subprocess.run(cmd, capture_output=True, text=True)
     if result.returncode != 0:
         print(f"    ✗ ffmpeg error:\n{result.stderr[-800:]}")
