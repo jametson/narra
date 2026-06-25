@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 
-POLA_REVEAL = {"sebab-akibat", "proses", "perbandingan", "struktur", "angka"}
+POLA_REVEAL = {"sebab-akibat", "proses", "perbandingan", "struktur", "angka", "dramatic"}
 TIPE_SAH = {"illustration", "reveal", "data"}
 
 

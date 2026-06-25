@@ -21,9 +21,9 @@
   #bg{background:radial-gradient(120% 90% at 18% 12%, #e4d4b0 0%, var(--paper) 42%, var(--paper-deep) 100%)}
   #bg::before{content:"";position:absolute;inset:0;opacity:.10;mix-blend-mode:multiply;
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-  #bg::after{content:"";position:absolute;inset:0;
+  /* #bg::after{content:"";position:absolute;inset:0;
     background:radial-gradient(70% 60% at 15% 10%, rgba(255,245,220,.35), transparent 55%),
-               radial-gradient(130% 120% at 60% 55%, transparent 45%, var(--vignette) 100%)}
+               radial-gradient(130% 120% at 60% 55%, transparent 45%, var(--vignette) 100%)} */
   #content{position:absolute;inset:0;padding:90px 150px}
 
   /* === SCRIM: kunci utama buat bg gelap & kontras-tinggi ===
@@ -31,9 +31,9 @@
      punya "alas" konsisten, nggak peduli foto di belakang terang/gelap.
      Diterapkan ke wrapper tiap pattern. */
   .chain,.proses,.angka-wrap,.strukt,.compare{position:relative}
-  .chain::before,.proses-wrap::before,.angka-wrap::before,.strukt-wrap::before,.compare::before{
+  /* .chain::before,.proses-wrap::before,.angka-wrap::before,.strukt-wrap::before,.compare::before{
     content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
-    background:radial-gradient(60% 50% at 50% 50%, rgba(20,14,6,0.38), transparent 75%)}
+    background:radial-gradient(60% 50% at 50% 50%, rgba(20,14,6,0.38), transparent 75%)} */
   .chain>*,.proses-wrap>*,.angka-wrap>*,.strukt-wrap>*,.compare>*{position:relative;z-index:1}
 
   .chain{display:flex;flex-direction:column;justify-content:center;height:100%}
@@ -118,6 +118,16 @@
   .dna-accent{color:var(--accent)}
   .dna-ink-dark{color:var(--ink-dark)}
   .dna-vignette{color:var(--line)}
+
+  /* === DRAMATIC === */
+  .dramatic-wrap{position:absolute;inset:0}
+  /* .dramatic-wrap::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(65% 55% at 50% 50%, rgba(20,14,6,0.42), transparent 78%)} */
+  /* font-size & color diset via JS (dari config) — bukan CSS */
+  .dword{position:absolute;transform-origin:center center;text-align:center;
+    max-width:1200px;z-index:1;will-change:transform,opacity}
+  .dword .dt{font-weight:700;line-height:1.1;letter-spacing:-1px;color:var(--ink);
+    text-shadow:0 3px 10px rgba(0,0,0,0.7),0 0 6px rgba(0,0,0,0.45)}
 </style>
 </head>
 <body>
@@ -226,10 +236,42 @@ function buildAngka(value, label, accent, upto){
   outer.appendChild(el);
   content.appendChild(outer);
 }
+function buildDramatic(words, slots, pudar, fontPx, inkColor, accentColor, step){
+  const wrap=document.createElement('div'); wrap.className='dramatic-wrap';
+  const shadowBig='0 1px 1px rgba(0,0,0,.9),0 3px 12px rgba(0,0,0,.8),0 0 14px rgba(0,0,0,.6)';
+  const shadowSettle='0 2px 6px rgba(0,0,0,.65),0 0 4px rgba(0,0,0,.4)';
+  words.forEach((w,i)=>{
+    const el=document.createElement('div'); el.className='dword';
+    const dt=document.createElement('div'); dt.className='dt';
+    dt.style.fontSize=fontPx+'px';
+    dt.innerHTML=applyDnaTags(w.text||'');
+    el.appendChild(dt);
+    const slot=slots[i]||{x:50,y:50,scale:1.0};
+    if(i < step-1){
+      // settled: di slot, selalu warna ink (apapun accent-nya)
+      el.style.left=slot.x+'%'; el.style.top=slot.y+'%';
+      el.style.transform='translate(-50%,-50%) scale('+slot.scale+')';
+      el.style.opacity=pudar;
+      dt.style.color=inkColor; dt.style.textShadow=shadowSettle;
+    } else if(i===step-1){
+      // current: di tengah, tersembunyi — Playwright drive warna & visibilitas
+      el.style.left='50%'; el.style.top='50%';
+      el.style.transform='translate(-50%,-50%) scale(1)';
+      el.style.opacity='0';
+    } else {
+      el.style.display='none';
+    }
+    wrap.appendChild(el);
+  });
+  content.appendChild(wrap);
+}
 if(payload.pattern==='perbandingan') buildCompare(payload.items, step);
 else if(payload.pattern==='proses') buildProses(payload.items, step);
 else if(payload.pattern==='struktur') buildStrukt(payload.root||{}, payload.children||[], step);
 else if(payload.pattern==='angka') buildAngka(payload.value||'', payload.label||'', !!payload.accent, step);
+else if(payload.pattern==='dramatic') buildDramatic(
+  payload.words||[], payload.slots||[], payload.pudar||0.7,
+  payload.font_tengah_px||130, payload.ink_color||'#E8DCC0', payload.accent_color||'#C62828', step);
 else buildChain(payload.items, step);
 window.__READY__ = true;
 </script>

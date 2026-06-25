@@ -122,6 +122,29 @@ Field `pattern` nentuin sub-struktur. Tiap pola punya atribut beda.
 
 ---
 
+### pattern: `dramatic` (penekanan kata besar → susun tumpukan)
+```json
+{
+  "type": "reveal",
+  "pattern": "dramatic",
+  "words": [
+    { "text": "40 Gangguan Jiwa Berat", "accent": true },
+    { "text": "Skizofrenia" },
+    { "text": "Depresi Kronis" },
+    { "text": "GILA", "accent": true }
+  ],
+  "text": "<narasi>"
+}
+```
+- `words[]`: frasa yang ditekankan, urutan = urutan kemunculan. Maks **4 words** (>4 → ambil 4 pertama + warning).
+- `accent` opsional per-word: `true` = teks merah DNA.
+- Mekanisme Cara A: tiap word muncul besar di tengah → ease-out ke slot posisinya → FREEZE. Word terakhir tetap besar di tengah (klimaks).
+- Words yang sudah settle: tetap terlihat, ukuran kecil, opacity `pudar_settle` (default 0.7) — membentuk "tumpukan" latar.
+- Layout posisi slot dikonfigurasi di `config/motion.json` key `dramatic.layout.{n_words}`. Sesuaikan di sana untuk tuning komposisi.
+- TANPA rotasi. Tegak, tegas.
+
+---
+
 ## TYPE: `data` (→ Data Motion) — BELUM diimplementasi
 
 Direncanakan: `bar`, `timeline`, `peta`. Shape menyusul saat fase data motion. Untuk sekarang, renderer data men-skip + warning.

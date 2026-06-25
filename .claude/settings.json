@@ -11,7 +11,12 @@
       "Bash(python3 -c ' *)",
       "Bash(mkdir -p /tmp/kb_fmt_test)",
       "Bash(ffmpeg -y -f lavfi -i \"color=c=0x3a3020:size=1080x1920:rate=1\" -vframes 1 /tmp/kb_fmt_test/dummy_short.jpg)",
-      "Bash(python3 /private/tmp/claude-501/-Users-alamlistyadi-Documents-Konten-Buka-Berkas-narra/d91a0001-9303-4b75-b38c-60be62ee804d/scratchpad/test_bounce_fix.py)"
+      "Bash(python3 /private/tmp/claude-501/-Users-alamlistyadi-Documents-Konten-Buka-Berkas-narra/d91a0001-9303-4b75-b38c-60be62ee804d/scratchpad/test_bounce_fix.py)",
+      "Bash(python3 build.py --judul \"Contoh - Sumpah yang Diingkari\" --only reveal)",
+      "Bash(open \"/Users/alamlistyadi/Documents/Konten/Buka Berkas/narra/konten/Contoh - Sumpah yang Diingkari/output/reveal/bab4/2_poin1.mov\")",
+      "Bash(open \"/Users/alamlistyadi/Documents/Konten/Buka Berkas/narra/konten/Contoh - Sumpah yang Diingkari/output/reveal/bab4/2_poin2.mov\")",
+      "Bash(open \"/Users/alamlistyadi/Documents/Konten/Buka Berkas/narra/konten/Contoh - Sumpah yang Diingkari/output/reveal/bab4/2_poin3.mov\")",
+      "Bash(open \"/Users/alamlistyadi/Documents/Konten/Buka Berkas/narra/konten/Contoh - Sumpah yang Diingkari/output/reveal/bab4/2_poin4.mov\")"
     ]
   }
 }

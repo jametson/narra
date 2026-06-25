@@ -12,7 +12,7 @@ pip3 install playwright --break-system-packages
 python3 -m playwright install chromium
 
 # jalanin
-python build.py --judul "Contoh - Sumpah yang Diingkari"
+python build.py --judul "test"
 ```
 
 ## Struktur

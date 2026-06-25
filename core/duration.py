@@ -36,7 +36,7 @@ if __name__ == "__main__":
     # smoke test cepat
     cfg = {
         "wpm": {"heavy": 105, "medium": 125, "light": 150},
-        "jeda_cerna_detik": {"heavy": 3.0, "medium": 1.0, "light": 0.0},
+        "jeda_cerna_detik": {"heavy": 4, "medium": 2, "light": 1},
         "buffer_detik": {"nilai": 1.5},
     }
     for w in ("heavy", "medium", "light"):

@@ -80,7 +80,7 @@ Prinsip: yang sering diubah (config) terpisah dari yang jarang (core). Semua DNA
 
 ## Format narasi.json
 
-Lihat `SPEC-narasi-json.md` (rujukan field tiap tipe) + `konten/Contoh - Sumpah yang Diingkari/narasi.json` (contoh valid, semua 5 pola + ilustrasi). **Jangan ubah format ini** — Layer 4 (di luar Narra) sudah dirancang menghasilkannya.
+Lihat `SPEC-narasi-json.md` (rujukan field tiap tipe) + `konten/test/narasi.json` (contoh valid, semua 5 pola + ilustrasi). **Jangan ubah format ini** — Layer 4 (di luar Narra) sudah dirancang menghasilkannya.
 
 Ringkas shape:
 - `illustration`: `weight`, `motion?`, `visual` (diawali "Shot Size, Camera Angle, ..." lalu deskripsi harfiah + lokasi tahun; default "Medium Shot, Eye-Level Shot"), `text`
@@ -93,7 +93,7 @@ Ringkas shape:
 ## Cara jalanin (sudah berfungsi)
 
 ```bash
-python build.py --judul "Contoh - Sumpah yang Diingkari"
+python build.py --judul "test"
 python build.py --judul "..." --only reveal          # satu tipe
 python build.py --judul "..." --wpm-heavy 100         # override wpm
 ```
