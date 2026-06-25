@@ -44,8 +44,8 @@
     "motion_default": {
       "_catatan": "dipakai bila field 'motion' di JSON kosong. 'alternate' = selang-seling in/out deterministik per kemunculan medium.",
       "heavy": "zoom-in",
-      "medium": "alternate",
-      "light": "zoom-out"
+      "medium": "zoom-in",
+      "light": "zoom-in"
     },
     "anchor": "center",
     "easing": "ease-out"

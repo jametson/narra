@@ -22,7 +22,7 @@ from pathlib import Path
 
 _alt_counter = 0
 
-SS = 4  # supersampling factor; naikkan kalau masih terlihat tangga, turunkan bila terlalu lambat
+SS = 8  # supersampling factor; 8 = loncatan 2px di ruang SS = 0.25px output (hampir tak terlihat)
 
 
 def reset_alternate_counter():

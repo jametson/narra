@@ -5,11 +5,10 @@
     "paper": "#d9c9a8",
     "paper_terang": "#e4d4b0",
     "paper_gelap": "#c8b48d",
-    "ink": "#f2efeb",
-    "ink_soft": "#5a4f3c",
-    "garis": "#8a7656",
+    "ink": "#E8DCC0",
+    "ink_gelap": "#5a4f3c",
+    "garis": "#9a8460",
     "aksen": "#C62828",
-    "aksen_gelap": "#9A1F1F",
     "vignette": "rgba(20,14,6,0.55)"
   },
 
