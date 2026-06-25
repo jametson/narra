@@ -1,0 +1,159 @@
+# NARRA — Konteks Project (Buka Berkas)
+
+> File ini = sumber kebenaran konteks Narra untuk chat di Project ini. Update tiap fase penting selesai. Padat & fokus ke keputusan + status + alasan, bukan transkrip.
+
+---
+
+## APA ITU NARRA
+
+Tools helper produksi konten YouTube **Buka Berkas** (sejarah investigatif Indonesia, persona **"arsiparis dingin"** — forensik, berbasis bukti, tenang, BUKAN sensasional). Narra mengubah satu `narasi.json` jadi aset video siap tempel di CapCut.
+
+**Tujuan:** pangkas waktu produksi visual → kreator fokus ke naskah (kekuatan inti). Sudah terbukti game-changer; short produksinya lebih banyak dari long.
+
+**Prinsip kerja (PENTING, selalu pegang):**
+- Simpel, gampang di-adjust, JANGAN over-engineer.
+- JANGAN bangun fitur sebelum ada kebutuhan nyata.
+- Verifikasi tiap tahap (render → lihat hasil → lanjut), jangan borong.
+- DNA visual = identitas channel, jaga konsistensi mati-matian.
+- Deterministik > acak. Tuning lewat config, bukan ubah kode.
+- Kreator: data engineer, Mac M2 16GB, CapCut desktop v8.8.0, Full HD 30fps. Komunikasi santai bahasa Indonesia, suka pushback langsung + verifikasi nyata.
+
+---
+
+## ALUR BESAR
+
+```
+Naskah → Layer 4 (instruction AI, DI LUAR Narra) → narasi.json
+  → kreator generate gambar AI (16:9 long / 9:16 short), taruh di images/bab{N}/{no}.jpg
+  → Narra (build.py) baca narasi.json, render aset
+  → output/ → susun & tempel di CapCut (background, voiceover, SFX manual di sini)
+```
+
+Narra **murni visual, TANPA audio**. Backsound/voiceover/narator stock = manual di CapCut.
+
+---
+
+## ARSITEKTUR 3 LAPIS (jangan diubah)
+
+```
+config/      ← KNOB tuning (sering disentuh). dna.json, motion.json
+core/        ← mesin dasar (jarang disentuh). json_reader, dispatcher, duration, shot_list, icons.js
+renderers/   ← per tipe (disentuh saat nambah/tweak). ken_burns, reveal/, data/
+build.py     ← entry: python build.py --judul "..." [--format long|short] [--only ...]
+konten/{judul}/  ← narasi.json + images/bab{N}/{no}.jpg + output/  (di-gitignore, media besar)
+```
+
+Output: `output/illustration/bab{N}/{no}.mp4`, `output/reveal/bab{N}/{no}_poin{X}.mov`, `output/shot-list.txt`.
+
+Dibangun via **Vibe Code di VS Code** dengan Claude, dipandu `CLAUDE.md` (sumber kebenaran konteks di sisi coding). Branch terpisah untuk fitur besar (mis. short).
+
+---
+
+## STATUS KOMPONEN
+
+### ✅ SELESAI & TERUJI
+- **Core pipeline**: json_reader (baca+validasi+urutan global), duration (durasi dari text+wpm+weight), shot_list (panduan editing kebaca manusia), dispatcher (loop+skip+render), build.py. Semua fungsional.
+- **Reveal (6 pola)**: sebab-akibat (rantai vertikal), perbandingan (2 sisi), proses (horizontal, align-top), struktur (pohon top-down), angka (angka besar terpusat), dramatic (penekanan gede-di-tengah → settle). Cara A (per-poin freeze → ditarik di CapCut). Transparan ProRes 4444 (.mov) + solid MP4. Icon Lucide lokal (offline). Terintegrasi ke dispatcher.
+- **Ken Burns**: illustration → MP4. Gerakan mulus. Terintegrasi.
+- **Format profile**: long (1920×1080) & short (1080×1920) via flag `--format`. Long & short dua-duanya jalan.
+- **Anchor**: parameter zoom center (default)/left/right.
+- **Ad-hoc inject**: jalur lepasan `--input`/`--image`/`--output` (override `--judul`). Render satu shot tanpa konteks bab penuh. `--input` & `--image` dua-duanya opsional (image-only → illustration default; input-only → reveal/shot non-gambar). Output flat `adhoc/{timestamp}/` (tanpa bab). Default weight `medium` HANYA di jalur ad-hoc. Empat skenario teruji (image-only, input reveal, input+image, + reguler tetap galak). Lihat keputusan terkunci.
+- **Layer 4 v5** (long) & **Layer 4 Short** (instruction, di luar Narra).
+
+### ⛔ BELUM / PENDING
+- **Mini-tool `element`** (PNG transparan → animasi geser, output alpha .mov) — scope baru, branch sendiri. Belum dibangun.
+- **`angka-rincian`** (pola baru, lite) — nyusul.
+- **Reveal di short** — DITUNDA (belum ada case). Short = full image + Ken Burns saja untuk sekarang.
+- **`data` motion** (bar/timeline/peta) — fase mendatang, belum didesain.
+- **Pan kiri-kanan** — ditunda sampai ada bukti shot suasana butuh (anchor sudah cukup).
+- **Level 2 penekanan** (kata-dalam-kalimat) — ditunda, Level 1 dulu.
+- **`dramatic` sebagai tag/entrance mode** — DITUNDA. Sekarang jadi reveal pola sendiri (lihat keputusan terkunci). Opsi tag dipertimbangkan ke depan kalau terbukti perlu.
+
+---
+
+## KEPUTUSAN TERKUNCI + ALASAN
+
+**Reveal — Cara A (freeze):** tiap poin muncul lalu FREEZE. Output per-poin file terpisah. Kreator susun & tarik di CapCut. Alasan: sinkronisasi sama voiceover diatur kreator (yang tahu timing), bukan tools.
+
+**Reveal transparan:** ProRes 4444 .mov (alpha) default + MP4 solid. JANGAN ProRes untuk solid (file membengkak, terbukti 75MB→550KB pakai MP4). Icon dari core/icons.js lokal (JANGAN load internet — rapuh).
+
+**Tag DNA semantik:** teks reveal bisa pakai `<accent>`, `<muted>`, `<br>` — di-render via innerHTML dengan **WHITELIST** (hanya 3 tag itu diproses; inline style/HTML lain TIDAK dieksekusi). Warna dari config DNA, bukan hardcode. Alasan: kreator bisa nandai teks TANPA bisa nyisipin warna bebas → konsistensi DNA terkunci secara teknis, bukan cuma imbauan.
+
+**Keterbacaan reveal:** text-shadow (glow) di semua teks + drop-shadow icon, biar kebaca di atas background gelap/ramai (kreator pasang background manual di CapCut). Background tidak seragam (atas terang/bawah gelap) → shadow netral-gelap, bukan glow putih.
+
+**Ken Burns — anti-jitter:** pakai 8× supersampling (SS=8) + scale eksplisit w DAN h (JANGAN h=-2 auto → bikin bounce vertikal karena quantize tak sinkron). Ini menghilangkan jitter & bounce. JANGAN turunkan SS atau balik ke h=-2.
+
+**Ken Burns — easing:** LONG pakai smoothstep ease-in-out (p=t²(3−2t)) — mulai pelan, tengah cepat, akhir pelan (rasa dokumenter, cocok durasi panjang). SHORT pakai ease-OUT (p=1−(1−t)³) — gerak langsung di awal (karena pacing short cepat, kalau pelan di awal = "gambar diam").
+
+**Ken Burns — anchor:** zoom SELALU dari/ke titik anchor. Default center. Parameter `anchor` (center/left/right) untuk arahkan ke objek. Sempat ada BUG anchor bocor ke kiri (di long & short) → sudah diperbaiki jadi center beneran.
+
+**Ken Burns — zoom depth:** short lebih dalam & agresif dari long (gerak lebih terasa di durasi pendek). Jeda cerna short dipangkas (heavy kelambatan untuk short). Semua di config, gampang tune.
+
+**Durasi (illustration):** dihitung TOOLS dari jumlah kata ÷ wpm[weight] + jeda_cerna + buffer. BUKAN dari AI. **wpm terkalibrasi dari 5 sampel suara asli** (sebaran 96-163, rata ~125): heavy 105, medium 125, light 150. Reveal TIDAK pakai durasi (freeze, diatur di CapCut).
+
+**`String(value)`:** value di pola angka HARUS di-String() sebelum diproses (replace/innerHTML). Pernah bikin bug shot blank saat value angka (40, 775) tapi value teks ("Pidana Mati") jalan. JANGAN lupa ini.
+
+**Motion default (illustration):** prioritas shot.motion (eksplisit) MENANG. Kalau kosong → derive dari weight: heavy→zoom-in, medium→alternate (selang-seling deterministik, reproducible), light→zoom-out. Semua di config.
+
+**Penomoran:** narasi.json nested bab→shots→{no}. Nomor nyakup SEMUA tipe → urutan global tak putus. Boleh "lompat" di folder output per-tipe (disengaja).
+
+**Narator stock:** DI LUAR scope Narra. Kreator pasang manual di CapCut. JANGAN bikin fitur narator.
+
+**`dramatic` — reveal pola sendiri (BUKAN tag/entrance mode):** awalnya didesain sebagai `entrance: dramatic` (mode lintas-pola lewat tag), tapi keputusan akhir = dibikin **reveal pola ke-6 tersendiri** bernama `dramatic`. Alasan: isolasi total, ga ganggu 5 pola existing. Opsi jadiin tag DITUNDA sampai terbukti perlu. Spec yang landed & teruji (Level 1, per-elemen): teks muncul GEDE di tengah → settle ke posisi akhir (efek "palu"); teks ONLY yang animasi gede-then-settle (icon/panah/elemen lain = fade biasa); poin yang sudah settle DIREDUPKAN saat poin baru muncul di tengah, balik normal setelah yang baru settle; **maks 5 item** (diedit dari spec awal 4) → lebih dari itu fallback ke entrance biasa + warning. Cocok naskah staccato Buka Berkas (kalimat pendek banyak titik). Level 2 (penekanan per-KATA) tetap ditunda.
+
+**Ad-hoc inject — jalur lepasan (override pola `--judul`):** untuk render bagian tertentu tanpa nyiapin konteks bab penuh (use-case: pas editing ada yang kurang, generate satu bagian). Pertahankan jalur `--judul` lama sebagai default; tambah override OPSIONAL: `--input` (path json lepasan), `--image` (path gambar, bebasin pola — ga ikut `konten/{judul}/images/...`), `--output` (folder tujuan). Default output ad-hoc disimpan di python config (ga perlu input output tiap kali). **Path image lewat FLAG, BUKAN di dalam JSON config.** Alasan: pisahkan "config animasi" (di JSON, reusable lintas runner) dari "lokasi file" (di flag, ganti tiap render). Naro path di JSON = ngedit JSON tiap render = nambah gesekan. Belum dibangun, ini spec terkunci.
+
+Detail final ad-hoc (terkunci, SUDAH DIIMPLEMENTASI & TERUJI):
+- **JSON = satu shot tunggal**, objek telanjang langsung (`type`/`pattern` + field-nya), BUKAN nested `bab→shots→{no}`. Isinya murni konfigurasi animasi (contoh: objek `reveal/proses` dengan `steps[]` + `text`).
+- **`--input` & `--image` DUA-DUANYA opsional.** Aturan: `--image` tanpa `--input` → assume `type: illustration`, Ken Burns default (use-case: punya 1 gambar, mau Ken Burns standar, males nulis JSON → `python build.py --image x.png` tok). `--input` ada (dengan/tanpa image) → jalan sesuai isi JSON. Dua-duanya kosong → error jelas. (`--image` cuma relevan kalau shot butuh gambar; reveal skip.)
+- **Default weight `medium` HANYA di jalur ad-hoc.** Weight ga punya default di codebase. Ad-hoc isi `medium` kalau kosong/image-only. **Jalur `--judul` reguler TETAP WAJIB weight (error keras kalau kosong).** Alasan: di pipeline shot banyak lintas bab, weight keselip harus ketauan sebagai error, bukan diem-diem jadi medium. Default lokal ke ad-hoc, JANGAN bocor ke reguler. Motion/anchor ad-hoc ngikut derive yang udah ada.
+- **`--format` kepake** (long/short, default long). Anchor/easing/dimensi ikut format.
+- **`--only` TIDAK ada di ad-hoc** — ad-hoc = eksekusi SATU output, bukan batch. (`--only` tetap milik jalur `--judul`.) Pemisahan rapi: ad-hoc = single shot, `--judul` = batch.
+- **Output flat by timestamp**: `adhoc/{timestamp}/` (TANPA subfolder `bab{N}/` — ad-hoc ga punya konsep bab). Folder scratch default di python config. Override `--output` opsional.
+- **Catatan implementasi:** json_reader ngarep struktur nested + loop. Ad-hoc ngasih objek telanjang → di build.py bungkus jadi struktur minimal yang dispatcher ngerti (1 shot), lewatin validasi/loop nested biar ga ketolak.
+
+---
+
+## LAYER 4 (instruction AI di luar Narra) — output JSON
+
+**v5 (long):** output JSON nested. Field `angle` DIBUANG → komposisi masuk ke string `visual`: format `[Shot Size], [Camera Angle], deskripsi harfiah, lokasi tahun`. Default `Medium Shot, Eye-Level Shot`; dramatis hanya bila ada alasan naratif. Shot Size 7 opsi (Macro→Extreme Close-Up, Panoramic→Extreme Wide). Camera Angle 6 opsi (POV & OTS dibuang). Tools TIDAK baca komposisi (zoom tengah) — komposisi murni untuk generate gambar.
+
+**Layer 4 Short:** HANYA illustration (tidak ada reveal/data). Format 9:16. Weight medium & light SAJA (tidak heavy — kelambatan untuk short). Semua Shot Size boleh (termasuk Wide untuk skala/isolasi, mis. kamp Boven Digoel 10 hektar). `anchor` ditekankan (gerak short lebih kentara). Ritme padat. Naskah short punya angle sendiri (1 riset → 1 long + beberapa short, tiap short angle beda).
+
+**Dua lajur WAJIB dipisah:** `text` (naskah, boleh metaforis) vs `visual` (harfiah, ada kata terlarang abstrak + kamus konsep→objek nyata anti-simbolik-cliche). Nama tokoh historis eksplisit + detail.
+
+---
+
+## SHAPE narasi.json (ringkas)
+
+- `illustration`: weight, anchor?, motion?, visual, text
+- `reveal/sebab-akibat`: points[] (text/icon/accent)
+- `reveal/proses`: steps[]
+- `reveal/perbandingan`: left{}/right{} (label/text/icon)
+- `reveal/struktur`: root{}/children[]
+- `reveal/angka`: value/label/accent (value selalu String!)
+- `reveal/dramatic`: points[] (teks per-elemen, gede-then-settle, maks 5)
+- `data`: fase mendatang
+
+Lihat SPEC-narasi-json.md & contoh untuk detail field.
+
+---
+
+## YANG AKAN DATANG (urutan disarankan)
+
+**Urutan kerja:** ad-hoc inject ✅ SELESAI → sekarang giliran mini-tool `element` (scope baru, branch sendiri). Jangan buka dua front barengan.
+
+### 1. Mini-tool `element` (PNG transparan dianimasiin) — BERIKUTNYA
+Renderer BARU (`renderers/element/` atau sejenis), BUKAN mode di Ken Burns. Alasan pisah: output beda kategori (alpha .mov vs Ken Burns solid MP4), konsep beda (Ken Burns = kamera gerak di atas gambar diam; element = objek gerak di atas kanvas kosong). Tahap awal: **geser kiri/kanan TOK**, deterministik, param di config (jarak, durasi, easing, arah). Output ProRes 4444 alpha (.mov) buat ditempel di CapCut tinggal atur lokasi. Pemanggilan: `--anim geser --image path.png [--config anim.json] [--output ...]`; default semua → `--anim geser --image x.png` aja. Wadah `element/` nampung format animasi lain ke depan (masuk-dari-bawah, dll) TANPA nyentuh Ken Burns. JANGAN bikin sistem animasi general dulu — satu gerakan, verifikasi, baru nambah.
+
+### 2. `angka-rincian` (pola baru, lite) — nyusul
+DIPISAH dari `angka` biasa (angka biasa sudah gede statis, tak butuh settle). Struktur: anchor (value+label gede di atas) + rincian[] (daftar muncul satu-satu di bawah, fade biasa/lite). Use-case: "40 mengalami gangguan jiwa berat → Skizofrenia. Depresi kronis. Gila." Shape usulan: pattern "angka-rincian", value, label, rincian[], accent.
+
+---
+
+## CARA KERJA SAMA CLAUDE DI CHAT INI
+
+- Kalau lanjut fitur baru: jelaskan konteks, Claude kasih pertimbangan jujur (trade-off, risiko over-engineer), bukan langsung iya.
+- Verifikasi tiap tahap. Satu langkah per kali.
+- Untuk Vibe Code: Claude kasih prompt siap-paste untuk Claude di VS Code, dengan instruksi "baca CLAUDE.md dulu" + "berhenti, tunggu verifikasi".
+- Update file ini tiap fase penting selesai biar konteks tetap hidup.

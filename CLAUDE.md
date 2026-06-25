@@ -40,15 +40,18 @@ Prinsip: yang sering diubah (config) terpisah dari yang jarang (core). Semua DNA
 - `core/dispatcher.py` — loop, skip+laporan, shot-list, panggil render_illustration & render_reveal. Final. Tested.
 - `core/icons.js` — 1535 icon Lucide lokal (offline). Final.
 - `build.py` — entry point. Final.
-- `renderers/reveal/engine.html` — render engine reveal. **Kelima pola SUDAH JADI & TERUJI**: `sebab-akibat`, `perbandingan`, `proses`, `struktur`, `angka`. ProRes 4444 transparan + MP4 solid. Icon lokal. DNA tag via `applyDnaTags()` whitelist (lihat keputusan terkunci).
+- `renderers/reveal/engine.html` — render engine reveal. **Keenam pola SUDAH JADI & TERUJI**: `sebab-akibat`, `perbandingan`, `proses`, `struktur`, `angka`, `dramatic` (pola ke-6, penekanan gede-di-tengah → settle, maks 5 item). ProRes 4444 transparan + MP4 solid. Icon lokal. DNA tag via `applyDnaTags()` whitelist (lihat keputusan terkunci).
 - `renderers/reveal/reveal.py` — `render_reveal()` dipanggil dispatcher. Playwright → screenshot per poin → ffmpeg ProRes. Output Cara A: `{no_shot}_poin{X}.mov`.
-- `renderers/ken_burns/ken_burns.py` — `render_illustration()` dipanggil dispatcher. Smoothstep ease-in-out, 4× supersampling anti-jitter (lihat keputusan terkunci). Output MP4 solid `{no_shot}.mp4`.
+- `renderers/ken_burns/ken_burns.py` — `render_illustration()` dipanggil dispatcher. Easing smoothstep (long) / ease-out (short), **8× supersampling**, scale w & h eksplisit (lihat keputusan terkunci). Output MP4 solid `{no_shot}.mp4`. Format long (1920×1080) & short (1080×1920) via `--format`.
 
-**Full pipeline `python build.py --judul "..."` sudah jalan end-to-end**: semua illustration (Ken Burns) + semua reveal (5 pola) + shot-list.txt dirender sekaligus.
+- **build.py + dispatcher** — ad-hoc inject (`--image`/`--input`/`--output`). Render satu shot tanpa konteks bab, output flat `adhoc/{timestamp}/`. `--input` & `--image` dua-duanya opsional (image-only → illustration default; input-only → sesuai JSON). Default weight `medium` lokal ke jalur ad-hoc. Teruji 4 skenario.
+
+**Full pipeline `python build.py --judul "..."` sudah jalan end-to-end**: semua illustration (Ken Burns) + semua reveal (6 pola) + shot-list.txt dirender sekaligus.
 
 ### ⛔ BELUM / FASE MENDATANG (jangan kerjakan sekarang)
 - `renderers/data/` — bar, timeline, peta. Belum didesain detail.
-- **Pan kiri-kanan** untuk Ken Burns — ditunda sampai ada kebutuhan nyata. Semua shot saat ini zoom anchor tengah.
+- **Pan kiri-kanan** untuk Ken Burns — ditunda sampai ada kebutuhan nyata.
+- **`dramatic` sebagai tag/entrance mode lintas-pola** — DITUNDA. Sekarang dramatic = reveal pola ke-6 tersendiri (bukan opsi entrance di pola lain).
 
 ## Keputusan terkunci (JANGAN diubah tanpa diminta)
 
@@ -60,7 +63,7 @@ Prinsip: yang sering diubah (config) terpisah dari yang jarang (core). Semua DNA
 - **Anchor**: default `center`. Field `anchor` di shot JSON (`center`|`left`|`right`) menentukan titik zoom. Tools TIDAK membaca komposisi dari string `visual` — itu murni untuk generate gambar, bukan field tersendiri.
 - **motion**: prioritas `shot.motion` (eksplisit di JSON) MENANG di atas default. Kalau kosong → derive dari weight via config: heavy→zoom-in, medium→alternate, light→zoom-out. `alternate` = selang-seling deterministik (medium ke-1 in, ke-2 out, ...) — BUKAN acak. Semua default di config/motion.json.
 - **Easing per format**: long = smoothstep ease-in-out `p = t²(3−2t)` (mulai pelan, tengah kencang, akhir pelan). Short = ease-out kubik `p = 1−(1−t)³` (mulai cepat, melambat — pacing short butuh gerak langsung). JANGAN tukar kedua formula ini.
-- **Anti-jitter via 4× supersampling**: pipeline `scale=eval=frame:w='4×base_w×z':h=-2:bilinear → crop SS×W×SS×H (tetap) → scale W×H:lanczos`. Posisi crop (x,y) dihitung dari `n` via `z_expr` yang sama — JANGAN pakai `iw`/`ih` di ekspresi crop (tidak dievaluasi per frame → anchor condong kiri). JANGAN pakai `max(a,b)` atau `pow(a,b)` di ekspresi crop/scale — koma di dalam fungsi diinterpretasi ffmpeg sebagai pemisah filter.
+- **Anti-jitter via 8× supersampling**: pipeline `scale=eval=frame:w='ceil(base_w×SS×z/2)×2':h='ceil(base_h×SS×z/2)×2':bilinear → crop SS×W × SS×H → scale W×H:lanczos`. w DAN h **WAJIB eksplisit** — JANGAN `h=-2` (height diderive dari w yang sudah dibulatkan → quantize tak sinkron → bounce vertikal per frame). Posisi crop (x,y) dihitung dari `n` via `z_expr` yang sama — JANGAN pakai `iw`/`ih` di ekspresi crop (tidak dievaluasi per frame → anchor condong kiri). JANGAN pakai `max(a,b)` atau `pow(a,b)` di ekspresi crop/scale — koma dalam fungsi diinterpretasi ffmpeg sebagai pemisah filter.
 - **Zoom & durasi**: kedalaman zoom dari `motion.json` (`zoom` untuk long, `zoom_short` untuk short). Jeda cerna short jauh lebih pendek (`jeda_cerna_detik_short`).
 - output MP4 solid full screen, TANPA transparansi.
 
@@ -78,24 +81,33 @@ Prinsip: yang sering diubah (config) terpisah dari yang jarang (core). Semua DNA
 
 **Narator stock:** di luar scope Narra. User pasang manual di CapCut. JANGAN buat fitur narator.
 
+**Reveal — pola `dramatic` (pola ke-6):** kata/frasa muncul GEDE di tengah lalu settle ke posisi akhir (efek "palu"). Mekanisme Cara A: tiap word = file .mov terpisah (freeze setelah settle). Maks 5 words — lebih dari itu ambil 5 pertama + warning. Words settled diredupkan (opacity `pudar_settle`) saat word baru muncul di tengah, balik penuh setelah semua settled. Color focus: word di tengah = aksen (jika `accent:true`), else ink; word settled = selalu ink. Layout slot per jumlah words dikonfigurasi di `config/motion.json` `dramatic.layout`. Font tengah dari `font_tengah_px` di config. 3-fase animasi per word: **pop** (kecil→besar, ease-out) → **tahan** (freeze besar di tengah) → **settle** (besar→slot, snap ke ink). TANPA rotasi. Ini pola ke-6 tersendiri (bukan tag/entrance mode di pola lain).
+
+**Ad-hoc inject — SUDAH DIIMPLEMENTASI & TERUJI:** jalur lepasan render satu shot tanpa konteks `--judul`. **`--input` & `--image` dua-duanya opsional**: `--image` tanpa `--input` → assume `type: illustration`, Ken Burns default; `--input` ada (dengan/tanpa `--image`) → jalan sesuai isi JSON; dua-duanya kosong → error jelas. `--format` berlaku (default long). `--only` TIDAK ada di jalur ini — ad-hoc = satu output. **Output flat** `adhoc/{timestamp}/` (tanpa subfolder `bab{N}` — ad-hoc tidak punya konsep bab). **Default weight `medium` LOKAL ke jalur ad-hoc** — jalur `--judul` reguler tetap wajib weight eksplisit (error keras kalau kosong; di pipeline shot banyak lintas bab, weight keselip harus ketauan). Jalur `--judul` lama tidak diubah. JSON = objek telanjang (`type`/`pattern` + field), non-nested.
+
 ## Format narasi.json
 
-Lihat `SPEC-narasi-json.md` (rujukan field tiap tipe) + `konten/test/narasi.json` (contoh valid, semua 5 pola + ilustrasi). **Jangan ubah format ini** — Layer 4 (di luar Narra) sudah dirancang menghasilkannya.
+Lihat `SPEC-narasi-json.md` (rujukan field tiap tipe) + `konten/test/narasi.json` (contoh valid, semua 6 pola + ilustrasi). **Jangan ubah format ini** — Layer 4 (di luar Narra) sudah dirancang menghasilkannya.
 
 Ringkas shape:
-- `illustration`: `weight`, `motion?`, `visual` (diawali "Shot Size, Camera Angle, ..." lalu deskripsi harfiah + lokasi tahun; default "Medium Shot, Eye-Level Shot"), `text`
+- `illustration`: `weight`, `anchor?`, `motion?`, `visual` (diawali "Shot Size, Camera Angle, ..." lalu deskripsi harfiah + lokasi tahun; default "Medium Shot, Eye-Level Shot"), `text`
 - `reveal/sebab-akibat`: `points[]` (text/icon/accent)
 - `reveal/proses`: `steps[]`
 - `reveal/perbandingan`: `left{}` `right{}` (label/text/icon)
 - `reveal/struktur`: `root{}` `children[]`
 - `reveal/angka`: `value` `label` `accent`
+- `reveal/dramatic`: `words[]` (text/accent, maks 5 — >5 → ambil 5 pertama + warning)
 
 ## Cara jalanin (sudah berfungsi)
 
 ```bash
 python build.py --judul "test"
+python build.py --judul "..." --format short         # format 9:16 (default long)
 python build.py --judul "..." --only reveal          # satu tipe
 python build.py --judul "..." --wpm-heavy 100         # override wpm
+python build.py --image gambar.jpg                   # ad-hoc: illustration, weight medium
+python build.py --input shot.json                    # ad-hoc: reveal / shot sesuai JSON
+python build.py --input shot.json --image gambar.jpg # ad-hoc: illustration dengan JSON eksplisit
 ```
 
 Menghasilkan: semua aset illustration (Ken Burns MP4) + reveal (ProRes .mov per poin) + shot-list.txt. Gambar hilang dilaporkan di akhir tanpa menghentikan render.

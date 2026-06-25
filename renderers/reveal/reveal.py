@@ -350,7 +350,7 @@ async def _render_dramatic_states(payload, out_subdir, no_shot, fps, dramatic_cf
 
 # ---------- Entry point dipanggil dispatcher ----------
 
-def render_reveal(shot, no_bab, no_shot, dna, motion, out_dir):
+def render_reveal(shot, no_bab, no_shot, dna, motion, out_dir, flat=False):
     """
     shot    : dict shot dari narasi.json (type='reveal')
     no_bab  : str nomor bab
@@ -358,6 +358,7 @@ def render_reveal(shot, no_bab, no_shot, dna, motion, out_dir):
     dna     : config/dna.json
     motion  : config/motion.json
     out_dir : Path root output reveal (dispatcher kasih out/'reveal')
+    flat    : True = output langsung ke out_dir (tanpa subfolder bab{N}), untuk ad-hoc
     """
     pattern = shot.get("pattern", "")
 
@@ -371,7 +372,7 @@ def render_reveal(shot, no_bab, no_shot, dna, motion, out_dir):
         return
 
     _pastikan_icons()
-    out_subdir = Path(out_dir) / f"bab{no_bab}"
+    out_subdir = Path(out_dir) if flat else Path(out_dir) / f"bab{no_bab}"
     out_subdir.mkdir(parents=True, exist_ok=True)
     fps = dna.get("kanvas", {}).get("fps", 30)
 
