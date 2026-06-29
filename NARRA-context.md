@@ -39,13 +39,14 @@ Narra **murni visual, TANPA audio**. Backsound/voiceover/narator stock = manual 
 config/      ← KNOB tuning (sering disentuh). dna.json, motion.json
 core/        ← mesin dasar (jarang disentuh). json_reader, dispatcher, duration, shot_list, icons.js
 renderers/   ← per tipe (disentuh saat nambah/tweak). ken_burns, reveal/, data/
-build.py     ← entry: python build.py --judul "..." [--format long|short] [--only ...]
+build.py     ← entry: python build.py --mode pipeline --judul "..." [--format long|short] [--only ...]
+                (--judul tanpa --mode masih jalan = backward-compat. CLI --mode based, lihat CLI-CONTRACT.md)
 konten/{judul}/  ← narasi.json + images/bab{N}/{no}.jpg + output/  (di-gitignore, media besar)
 ```
 
 Output: `output/illustration/bab{N}/{no}.mp4`, `output/reveal/bab{N}/{no}_poin{X}.mov`, `output/shot-list.txt`.
 
-Dibangun via **Vibe Code di VS Code** dengan Claude, dipandu `CLAUDE.md` (sumber kebenaran konteks di sisi coding). Branch terpisah untuk fitur besar (mis. short).
+Dibangun via **Vibe Code di VS Code** dengan Claude, dipandu `CLAUDE.md` (sumber kebenaran konteks di sisi coding). Untuk hal CLI/`--mode`, acuannya `CLI-CONTRACT.md` (kontrak CLI `--mode` based: pipeline/kenburns/reveal/anim, core vs per-mode args, kontrak config per-mode, single config gate). Branch terpisah untuk fitur besar (mis. short).
 
 ---
 
@@ -58,10 +59,11 @@ Dibangun via **Vibe Code di VS Code** dengan Claude, dipandu `CLAUDE.md` (sumber
 - **Format profile**: long (1920×1080) & short (1080×1920) via flag `--format`. Long & short dua-duanya jalan.
 - **Anchor**: parameter zoom center (default)/left/right.
 - **Ad-hoc inject**: jalur lepasan `--input`/`--image`/`--output` (override `--judul`). Render satu shot tanpa konteks bab penuh. `--input` & `--image` dua-duanya opsional (image-only → illustration default; input-only → reveal/shot non-gambar). Output flat `adhoc/{timestamp}/` (tanpa bab). Default weight `medium` HANYA di jalur ad-hoc. Empat skenario teruji (image-only, input reveal, input+image, + reguler tetap galak). Lihat keputusan terkunci.
+- **CLI `--mode` based** (refactor 3 tahap, terverifikasi): `--mode pipeline/kenburns/reveal/anim`. Registry eksplisit, core args (`--mode`/`--format`/`--output`) vs per-mode args (`--judul`/`--only` pipeline; `--image` kenburns/anim), single config gate (config di luar kontrak direject). `--judul` tanpa `--mode` masih jalan (backward-compat). `anim` kontraknya terdaftar tapi renderer element BELUM ada. Detail penuh: `CLI-CONTRACT.md`.
 - **Layer 4 v5** (long) & **Layer 4 Short** (instruction, di luar Narra).
 
 ### ⛔ BELUM / PENDING
-- **Mini-tool `element`** (PNG transparan → animasi geser, output alpha .mov) — scope baru, branch sendiri. Belum dibangun.
+- **Mini-tool `element` / `--mode anim`** (PNG transparan → animasi geser, output alpha .mov) — kontrak config `anim` SUDAH terdaftar di CLI (lihat CLI-CONTRACT), tapi renderer `element` BELUM dibangun. Scope baru, branch sendiri. BERIKUTNYA.
 - **`angka-rincian`** (pola baru, lite) — nyusul.
 - **Reveal di short** — DITUNDA (belum ada case). Short = full image + Ken Burns saja untuk sekarang.
 - **`data` motion** (bar/timeline/peta) — fase mendatang, belum didesain.
@@ -81,9 +83,11 @@ Dibangun via **Vibe Code di VS Code** dengan Claude, dipandu `CLAUDE.md` (sumber
 
 **Keterbacaan reveal:** text-shadow (glow) di semua teks + drop-shadow icon, biar kebaca di atas background gelap/ramai (kreator pasang background manual di CapCut). Background tidak seragam (atas terang/bawah gelap) → shadow netral-gelap, bukan glow putih.
 
+**Border bulatan icon — fill pakai inset shadow, BUKAN background:** bulatan icon (`.node .ic`, `border-radius:50%` + `border`) yang punya `background` fill bikin border jagged/pecah — fill ngegambar tepi clip kedua yang gak nyatu sama anti-aliasing border. Paling kentara di state accent (merah, kontras tinggi di atas dinding terang). Fix: ganti `background:rgba(...)` jadi `box-shadow: inset 0 0 0 999px rgba(...)` — inset shadow ngikut border-radius jadi tepi nyatu, gak ada clip kotak kedua. Kena 2 rule di engine.html: `.node .ic` (base) & `.node.accent .ic` (active). JANGAN balik ke `background` untuk bulatan ber-border. (Aturan ini cuma buat lingkaran ber-border; chip kotak `.vs` radius:3px aman pakai background biasa.)
+
 **Ken Burns — anti-jitter:** pakai 8× supersampling (SS=8) + scale eksplisit w DAN h (JANGAN h=-2 auto → bikin bounce vertikal karena quantize tak sinkron). Ini menghilangkan jitter & bounce. JANGAN turunkan SS atau balik ke h=-2.
 
-**Ken Burns — easing:** LONG pakai smoothstep ease-in-out (p=t²(3−2t)) — mulai pelan, tengah cepat, akhir pelan (rasa dokumenter, cocok durasi panjang). SHORT pakai ease-OUT (p=1−(1−t)³) — gerak langsung di awal (karena pacing short cepat, kalau pelan di awal = "gambar diam").
+**Ken Burns — easing:** LONG pakai smoothstep ease-in-out (p=t²(3−2t)) — mulai pelan, tengah cepat, akhir pelan (rasa dokumenter, cocok durasi panjang). SHORT pakai **smoothstep ber-window** (BUKAN lagi ease-out — keputusan lama direvisi): kurva smoothstep yang sama tapi dipotong di window `t: t_start→t_end` lalu di-remap balik ke 0–1. `t_eff = t_start + t*(t_end−t_start)`; `raw = smoothstep(t_eff)`; `p = (raw − smoothstep(t_start)) / (smoothstep(t_end) − smoothstep(t_start))`. Default `t_start: 0.12`, `t_end: 0.85` di config/motion.json profil short (JANGAN hardcode). Efek: pelan→cepet→melambat-tapi-MASIH-GERAK (ada momentum sisa pas cut, GAK berhenti). `t_start>0` motong fase paling-pelan awal (jadi "lambat+1", awal lebih gesit dari long); `t_end<1` motong fase melambat-sampai-diam (jadi gak ada kesan "gambar diam" pas disusun jadi satu video). Alasan revisi: ease-out lama bikin "cepet→cepet→stop" yang gak enak disusun. Tuning: ujung masih berasa stop → turunin t_end (0.80/0.78); awal masih selambat long → naikin t_start (0.15).
 
 **Ken Burns — anchor:** zoom SELALU dari/ke titik anchor. Default center. Parameter `anchor` (center/left/right) untuk arahkan ke objek. Sempat ada BUG anchor bocor ke kiri (di long & short) → sudah diperbaiki jadi center beneran.
 
@@ -111,6 +115,10 @@ Detail final ad-hoc (terkunci, SUDAH DIIMPLEMENTASI & TERUJI):
 - **`--only` TIDAK ada di ad-hoc** — ad-hoc = eksekusi SATU output, bukan batch. (`--only` tetap milik jalur `--judul`.) Pemisahan rapi: ad-hoc = single shot, `--judul` = batch.
 - **Output flat by timestamp**: `adhoc/{timestamp}/` (TANPA subfolder `bab{N}/` — ad-hoc ga punya konsep bab). Folder scratch default di python config. Override `--output` opsional.
 - **Catatan implementasi:** json_reader ngarep struktur nested + loop. Ad-hoc ngasih objek telanjang → di build.py bungkus jadi struktur minimal yang dispatcher ngerti (1 shot), lewatin validasi/loop nested biar ga ketolak.
+
+**CLI `--mode` based — kontrak per-mode + single gate (lihat CLI-CONTRACT.md):** `--mode` = level CLI (jalur eksekusi: pipeline/kenburns/reveal/anim). `type` = level KONTEN (per-shot di narasi.json: illustration/reveal/dramatic). DUA HAL BEDA, jangan ketuker. Pipeline tetap baca narasi.json utuh (nested, campur `type`) — narasi TIDAK dipisah per jenis, review naskah tetap utuh. Tiap mode punya kontrak config sendiri, lewat SATU config gate; config di luar kontrak direject. Registry mode eksplisit (bukan auto-discovery). Output = konsekuensi mode. Versioning di-skip, pintu disiapin di gate ("config tanpa version = v1" saat diretrofit). Default weight `medium` cuma di mode lepasan; pipeline tetap wajib weight. `--only` cuma pipeline.
+
+**Kenburns lepasan WAJIB sumber durasi — `text` opsional di kontrak:** durasi illustration/kenburns diturunkan dari `text` (jumlah kata ÷ wpm). Kontrak kenburns awalnya cuma `{weight,motion,anchor}` → tanpa `text` durasi jatuh ke nilai mini → zoom kecepetan (BUG yang ketemu pas pakai). Fix: `text` masuk kontrak kenburns sebagai OPSIONAL, murni buat hitung durasi (align pipeline, ga dirender). `text` kosong → durasi default + warning, JANGAN durasi mini diam-diam. Pelajaran: tiap mode yang durasinya dari konten WAJIB punya akses ke sumber durasi itu di kontraknya.
 
 ---
 
@@ -141,10 +149,10 @@ Lihat SPEC-narasi-json.md & contoh untuk detail field.
 
 ## YANG AKAN DATANG (urutan disarankan)
 
-**Urutan kerja:** ad-hoc inject ✅ SELESAI → sekarang giliran mini-tool `element` (scope baru, branch sendiri). Jangan buka dua front barengan.
+**Urutan kerja:** ad-hoc inject ✅ → CLI `--mode` refactor ✅ → sekarang giliran renderer `element` (`--mode anim`). Scope baru, branch sendiri. Jangan buka dua front barengan.
 
 ### 1. Mini-tool `element` (PNG transparan dianimasiin) — BERIKUTNYA
-Renderer BARU (`renderers/element/` atau sejenis), BUKAN mode di Ken Burns. Alasan pisah: output beda kategori (alpha .mov vs Ken Burns solid MP4), konsep beda (Ken Burns = kamera gerak di atas gambar diam; element = objek gerak di atas kanvas kosong). Tahap awal: **geser kiri/kanan TOK**, deterministik, param di config (jarak, durasi, easing, arah). Output ProRes 4444 alpha (.mov) buat ditempel di CapCut tinggal atur lokasi. Pemanggilan: `--anim geser --image path.png [--config anim.json] [--output ...]`; default semua → `--anim geser --image x.png` aja. Wadah `element/` nampung format animasi lain ke depan (masuk-dari-bawah, dll) TANPA nyentuh Ken Burns. JANGAN bikin sistem animasi general dulu — satu gerakan, verifikasi, baru nambah.
+Renderer BARU (`renderers/element/` atau sejenis), BUKAN mode di Ken Burns. Alasan pisah: output beda kategori (alpha .mov vs Ken Burns solid MP4), konsep beda (Ken Burns = kamera gerak di atas gambar diam; element = objek gerak di atas kanvas kosong). Tahap awal: **geser TOK**, deterministik. Output ProRes 4444 alpha (.mov) buat ditempel di CapCut tinggal atur lokasi. Pemanggilan: `--mode anim --image path.png [--config anim.json] [--output ...]`; kontrak config `anim` udah terdaftar (`{anim?, direction?}`, direction default `rtl` = kanan→kiri). PNG dipasang apa adanya (ga auto-scale) — render gede biar bisa dikecilin di CapCut tanpa rugi kualitas (gedein = pecah, kecilin = aman). Masuk dari luar frame, boleh kepanjangan (potong di CapCut). Ikut `--format` long/short. Param detail (jarak/durasi/easing) DEFAULT TERSEMBUNYI di config python dulu — JANGAN ekspos jadi flag/knob sebelum kebukti perlu. Wadah `element/` nampung format animasi lain ke depan TANPA nyentuh Ken Burns. JANGAN bikin sistem animasi general dulu — satu gerakan, verifikasi, baru nambah.
 
 ### 2. `angka-rincian` (pola baru, lite) — nyusul
 DIPISAH dari `angka` biasa (angka biasa sudah gede statis, tak butuh settle). Struktur: anchor (value+label gede di atas) + rincian[] (daftar muncul satu-satu di bawah, fade biasa/lite). Use-case: "40 mengalami gangguan jiwa berat → Skizofrenia. Depresi kronis. Gila." Shape usulan: pattern "angka-rincian", value, label, rincian[], accent.

@@ -40,12 +40,12 @@
   .node{display:flex;align-items:center;gap:34px;opacity:0;transform:translateY(22px)}
   .node.show{opacity:1;transform:translateY(0)}
   .node .ic{flex:none;width:96px;height:96px;border:3px solid var(--ink);border-radius:50%;
-    display:flex;align-items:center;justify-content:center;background:rgba(255,250,235,.25)}
+    display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 999px rgba(255,250,235,.25)}
   .node .ic svg{width:50px;height:50px;stroke:var(--ink);stroke-width:2;fill:none;
     stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.6))}
   .node .tx{font-size:46px;font-weight:700;letter-spacing:.5px;line-height:1.15;color:var(--ink);
     text-shadow:0 2px 4px rgba(0,0,0,0.7),0 0 8px rgba(0,0,0,0.45)}
-  .node.accent .ic{border-color:var(--accent);background:rgba(154,31,31,.08)}
+  .node.accent .ic{border-color:var(--accent);box-shadow:inset 0 0 0 999px rgba(154,31,31,.08)}
   .node.accent .ic svg{stroke:var(--accent)}
   .node.accent .tx{color:var(--accent);text-shadow:0 1px 1px rgba(0,0,0,0.9),0 2px 5px rgba(0,0,0,0.8),0 0 10px rgba(0,0,0,0.55)}
   .arrow{width:96px;display:flex;justify-content:center;align-items:center;height:56px;opacity:0}

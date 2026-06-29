@@ -16,7 +16,19 @@
       "Bash(open \"/Users/alamlistyadi/Documents/Konten/Buka Berkas/narra/konten/Contoh - Sumpah yang Diingkari/output/reveal/bab4/2_poin1.mov\")",
       "Bash(open \"/Users/alamlistyadi/Documents/Konten/Buka Berkas/narra/konten/Contoh - Sumpah yang Diingkari/output/reveal/bab4/2_poin2.mov\")",
       "Bash(open \"/Users/alamlistyadi/Documents/Konten/Buka Berkas/narra/konten/Contoh - Sumpah yang Diingkari/output/reveal/bab4/2_poin3.mov\")",
-      "Bash(open \"/Users/alamlistyadi/Documents/Konten/Buka Berkas/narra/konten/Contoh - Sumpah yang Diingkari/output/reveal/bab4/2_poin4.mov\")"
+      "Bash(open \"/Users/alamlistyadi/Documents/Konten/Buka Berkas/narra/konten/Contoh - Sumpah yang Diingkari/output/reveal/bab4/2_poin4.mov\")",
+      "Bash(python build.py --help)",
+      "Bash(python build.py --mode pipeline)",
+      "Bash(python build.py --mode kenburns)",
+      "Bash(python build.py)",
+      "Bash(echo \"exit $?\")",
+      "Bash(python build.py --mode reveal)",
+      "Bash(python build.py --mode anim)",
+      "Bash(python build.py --mode pipeline --config x.json --judul test)",
+      "Bash(python build.py --mode reveal --config konten/test/shot_sebab_akibat.json)",
+      "Bash(python build.py --mode reveal --config \"/private/tmp/claude-501/-Users-alamlistyadi-Documents-Konten-Buka-Berkas-narra/d91a0001-9303-4b75-b38c-60be62ee804d/scratchpad/test_sebab_akibat.json\")",
+      "Bash(python build.py --mode kenburns --image \"konten/test/images/bab1/1.jpeg\" --config '{}' --format short)",
+      "Bash(python build.py --mode kenburns --image \"konten/test/images/bab1/1.jpeg\" --config \"/private/tmp/claude-501/-Users-alamlistyadi-Documents-Konten-Buka-Berkas-narra/d91a0001-9303-4b75-b38c-60be62ee804d/scratchpad/test_kb_short.json\" --format short)"
     ]
   }
 }

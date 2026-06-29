@@ -25,7 +25,7 @@ Narra **murni visual, TANPA audio**. Backsound/voiceover/SFX ditangani user di C
 config/      ← KNOB tuning (sering disentuh user). dna.json, motion.json
 core/        ← mesin dasar (jarang disentuh). reader, dispatcher, duration, shot_list, encoder, icons
 renderers/   ← per tipe (disentuh saat nambah/tweak pola). ken_burns, reveal/, data/
-build.py     ← entry point
+build.py     ← entry point. `--mode` sebagai sumbu utama. Lihat `CLI-CONTRACT.md`.
 konten/      ← proyek video (di .gitignore, JANGAN di-commit — file media besar)
 ```
 
@@ -45,13 +45,18 @@ Prinsip: yang sering diubah (config) terpisah dari yang jarang (core). Semua DNA
 - `renderers/ken_burns/ken_burns.py` — `render_illustration()` dipanggil dispatcher. Easing smoothstep (long) / ease-out (short), **8× supersampling**, scale w & h eksplisit (lihat keputusan terkunci). Output MP4 solid `{no_shot}.mp4`. Format long (1920×1080) & short (1080×1920) via `--format`.
 
 - **build.py + dispatcher** — ad-hoc inject (`--image`/`--input`/`--output`). Render satu shot tanpa konteks bab, output flat `adhoc/{timestamp}/`. `--input` & `--image` dua-duanya opsional (image-only → illustration default; input-only → sesuai JSON). Default weight `medium` lokal ke jalur ad-hoc. Teruji 4 skenario.
+- **CLI `--mode` based** — `pipeline | kenburns | reveal | anim`. `MODE_REGISTRY` eksplisit di `build.py` (bukan auto-discovery). Single config gate `validate_config()` untuk semua mode lepasan. Kontrak field per-mode (kenburns `{weight?,motion?,anchor?,text?}`, reveal per-pattern, anim `{anim?,direction?}`). Field `type` DITOLAK di config mode lepasan. Backward-compat `_run_legacy()` selama transisi (`--judul`/`--input`/`--image` tanpa `--mode` masih jalan). Lihat `CLI-CONTRACT.md`.
 
-**Full pipeline `python build.py --judul "..."` sudah jalan end-to-end**: semua illustration (Ken Burns) + semua reveal (6 pola) + shot-list.txt dirender sekaligus.
+**Full pipeline `python build.py --mode pipeline --judul "..."` sudah jalan end-to-end**: semua illustration (Ken Burns) + semua reveal (6 pola) + shot-list.txt dirender sekaligus.
 
 ### ⛔ BELUM / FASE MENDATANG (jangan kerjakan sekarang)
 - `renderers/data/` — bar, timeline, peta. Belum didesain detail.
 - **Pan kiri-kanan** untuk Ken Burns — ditunda sampai ada kebutuhan nyata.
 - **`dramatic` sebagai tag/entrance mode lintas-pola** — DITUNDA. Sekarang dramatic = reveal pola ke-6 tersendiri (bukan opsi entrance di pola lain).
+- **Mini-tool `element` / `--mode anim`** — PNG transparan → animasi geser (kanan→kiri), output ProRes 4444 alpha .mov. Kontrak CLI sudah terdaftar (`{anim?,direction?}`), renderer `renderers/element/` belum diimplementasi. **BERIKUTNYA.**
+- **`angka-rincian`** (pola reveal baru, lite) — anchor value+label gede di atas + rincian[] fade biasa di bawah. Nyusul setelah element.
+- **Reveal di short** — ditunda, belum ada case. Short = illustration Ken Burns saja untuk sekarang.
+- **Level 2 penekanan** (kata-dalam-kalimat untuk `dramatic`) — ditunda. Level 1 dulu.
 
 ## Keputusan terkunci (JANGAN diubah tanpa diminta)
 
@@ -85,6 +90,10 @@ Prinsip: yang sering diubah (config) terpisah dari yang jarang (core). Semua DNA
 
 **Ad-hoc inject — SUDAH DIIMPLEMENTASI & TERUJI:** jalur lepasan render satu shot tanpa konteks `--judul`. **`--input` & `--image` dua-duanya opsional**: `--image` tanpa `--input` → assume `type: illustration`, Ken Burns default; `--input` ada (dengan/tanpa `--image`) → jalan sesuai isi JSON; dua-duanya kosong → error jelas. `--format` berlaku (default long). `--only` TIDAK ada di jalur ini — ad-hoc = satu output. **Output flat** `adhoc/{timestamp}/` (tanpa subfolder `bab{N}` — ad-hoc tidak punya konsep bab). **Default weight `medium` LOKAL ke jalur ad-hoc** — jalur `--judul` reguler tetap wajib weight eksplisit (error keras kalau kosong; di pipeline shot banyak lintas bab, weight keselip harus ketauan). Jalur `--judul` lama tidak diubah. JSON = objek telanjang (`type`/`pattern` + field), non-nested.
 
+**CLI `--mode` based — kontrak per-mode + single gate:** `--mode pipeline|kenburns|reveal|anim` sebagai sumbu eksekusi — mode dari flag, BUKAN dari field `type` di dalam config. `MODE_REGISTRY` eksplisit di `build.py` (bukan auto-discovery dari renderer). `validate_config()` = single gate semua config mode lepasan; nambah aturan lintas-mode = sentuh satu fungsi. Field `type` DITOLAK keras di config mode lepasan (error jelas). Kontrak per-mode: kenburns `{weight?,motion?,anchor?,text?}`, anim `{anim?,direction?}`, reveal kontrak per-pattern (lihat `_REVEAL_FIELD_CONTRACTS`). Pipeline tidak lewat gate ini (narasi.json nested, kontrak berbeda). Versioning SKIP untuk sekarang; titik colok sudah ada di `validate_config()` — "config tanpa `version` = v1". Backward-compat `_run_legacy()` masih jalan selama transisi — hapus setelah semua jalur migrasi.
+
+**Kenburns lepasan — `text` opsional tapi penting:** field `text` ada di kontrak kenburns (opsional, bukan wajib). Tanpa `text`, durasi jatuh ke `jeda_cerna + buffer` saja — tanpa durasi baca → zoom terlalu singkat. Warning otomatis dicatat ke stdout saat `text` kosong. `text` di kenburns lepasan TIDAK dirender (murni untuk kalkulasi durasi).
+
 ## Format narasi.json
 
 Lihat `SPEC-narasi-json.md` (rujukan field tiap tipe) + `konten/test/narasi.json` (contoh valid, semua 6 pola + ilustrasi). **Jangan ubah format ini** — Layer 4 (di luar Narra) sudah dirancang menghasilkannya.
@@ -101,13 +110,21 @@ Ringkas shape:
 ## Cara jalanin (sudah berfungsi)
 
 ```bash
+# pipeline (batch build dari narasi.json)
+python build.py --mode pipeline --judul "test"
+python build.py --mode pipeline --judul "..." --format short          # format 9:16 (default long)
+python build.py --mode pipeline --judul "..." --only reveal           # satu tipe
+python build.py --mode pipeline --judul "..." --wpm-heavy 100         # override wpm
+
+# mode lepasan (satu shot)
+python build.py --mode kenburns --image gambar.jpg                    # illustration, weight medium
+python build.py --mode kenburns --image gambar.jpg --config shot.json # dengan parameter eksplisit
+python build.py --mode reveal   --config shot.json                    # reveal dari config JSON
+
+# backward-compat (masih jalan selama transisi — tanpa --mode)
 python build.py --judul "test"
-python build.py --judul "..." --format short         # format 9:16 (default long)
-python build.py --judul "..." --only reveal          # satu tipe
-python build.py --judul "..." --wpm-heavy 100         # override wpm
-python build.py --image gambar.jpg                   # ad-hoc: illustration, weight medium
-python build.py --input shot.json                    # ad-hoc: reveal / shot sesuai JSON
-python build.py --input shot.json --image gambar.jpg # ad-hoc: illustration dengan JSON eksplisit
+python build.py --image gambar.jpg
+python build.py --input shot.json
 ```
 
 Menghasilkan: semua aset illustration (Ken Burns MP4) + reveal (ProRes .mov per poin) + shot-list.txt. Gambar hilang dilaporkan di akhir tanpa menghentikan render.
@@ -124,10 +141,12 @@ python3 -m playwright install chromium
 
 - ✅ 1. Integrasikan reveal (`reveal.py`) ke dispatcher. Pola sebab-akibat & perbandingan teruji.
 - ✅ 2. Tambah 3 pola reveal baru (proses, struktur, angka) di engine.html. Teruji.
-- ✅ 3. Ken Burns: smoothstep ease-in-out + 4× supersampling. Teruji, gerak mulus.
+- ✅ 3. Ken Burns: smoothstep ease-in-out + 8× supersampling. Teruji, gerak mulus.
 - ✅ 4. Sambungkan semua ke dispatcher. Full pipeline `python build.py` teruji end-to-end.
+- ✅ 5. Ad-hoc inject: `--image`/`--input` jalur lepasan, output flat, default weight medium. Teruji.
+- ✅ 6. CLI `--mode` refactor (3 tahap): rangka+pipeline → migrasi ad-hoc → single gate+kontrak per-mode. Backward-compat `_run_legacy()` selama transisi.
 
-**Pipeline inti selesai.** Yang tersisa: `renderers/data/` (fase mendatang, belum didesain).
+**Pipeline inti + CLI selesai.** Berikutnya: mini-tool `element` (`--mode anim`) — PNG transparan → animasi. Lalu `renderers/data/` (fase mendatang).
 
 **Prinsip kerja yang berlaku:** render → cek hasil visual → baru lanjut. Jangan bikin semua sekaligus tanpa verifikasi. Pemilik suka pushback langsung & verifikasi nyata, bukan asumsi.
 

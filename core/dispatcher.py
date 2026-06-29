@@ -105,6 +105,14 @@ def build_adhoc(shot, narra_root, image_path=None, out_dir=None, fmt="long", wpm
     if t == "illustration" and not shot.get("weight"):
         shot = {**shot, "weight": "medium"}
 
+    # Warning kalau text kosong: durasi jatuh ke jeda_cerna + buffer saja (tanpa durasi baca).
+    if t == "illustration" and not shot.get("text", "").strip():
+        from core.duration import durasi_shot
+        _dur = durasi_shot("", shot.get("weight", "medium"), motion)
+        print(f"[kenburns] warning: 'text' tidak ada di config — durasi jatuh ke "
+              f"{_dur['total']:.1f}s (jeda_cerna + buffer saja, tanpa durasi baca). "
+              f"Tambah field 'text' ke --config untuk durasi proporsional.")
+
     if t == "illustration":
         if not image_path:
             print("[adhoc] Error: --image wajib untuk shot illustration")

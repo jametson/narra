@@ -12,7 +12,7 @@ Pendekatan: scale 4× supersampling + fixed crop + lanczos downscale.
      PENTING: iw/ih di crop filter tidak dievaluasi per frame → pakai n-based expr
   3. scale turun ke W×H via lanczos
 
-Easing: long = smoothstep ease-in-out p = t²(3−2t); short = ease-out p = 1−(1−t)³.
+Easing: long = smoothstep p = t²(3−2t) penuh (0→1); short = windowed smoothstep (t_start→t_end dari kurva penuh, remap ke 0–1) — pelan→kencang→masih-gerak-saat-cut.
 Anchor: center (default) | left | right — dari field 'anchor' di shot JSON.
 Zoom: profil 'zoom' (long) atau 'zoom_short' (short) dari motion.json.
 """
@@ -97,18 +97,28 @@ def render_illustration(image_path, shot, bab_no, shot_no, dna, motion_cfg, out_
     base_w       = img_w * base_scale   # >= W
     base_h       = img_h * base_scale   # >= H
 
-    # --- easing: smoothstep (long) atau ease-out kubik (short) ---
-    # Long: mulai pelan, tengah kencang, akhir pelan (CapCut-like, cocok untuk durasi panjang)
-    # Short: mulai kencang, melambat di akhir (gerak langsung terasa, pacing cepat)
+    # --- easing ---
+    # Long : smoothstep penuh p = t²(3−2t), t: 0→1
+    # Short: windowed smoothstep — render window [t_start, t_end] dari kurva penuh, remap ke 0–1
+    #   efek: fase paling-pelan di awal terpotong (mulai lebih bergerak dari long),
+    #          fase melambat-sampai-diam di akhir terpotong (masih ada momentum saat cut).
+    #   semua konstanta dihitung di Python → ekspresi ffmpeg bebas koma-dalam-fungsi.
     n1     = max(1, n_frames - 1)
     t_expr = f"n/{n1}"
     if fmt == "short":
-        # ease-out cubic: 1-(1-t)^3, ditulis tanpa pow(a,b) — koma di dalam ekspresi
-        # diinterpretasi ffmpeg sebagai pemisah filter di chain
-        inv = f"(1-({t_expr}))"
-        ease = f"(1-{inv}*{inv}*{inv})"
+        t_s  = motion_cfg["ken_burns"].get("easing_short_t_start", 0.12)
+        t_e  = motion_cfg["ken_burns"].get("easing_short_t_end",   0.85)
+        ss   = lambda x: x * x * (3 - 2 * x)
+        ss_s = ss(t_s)
+        ss_e = ss(t_e)
+        span = t_e - t_s
+        denom = ss_e - ss_s
+        # t_eff = t_start + t*(t_end-t_start)  ←  semua literal, tidak ada pow/max
+        te   = f"({t_s:.6f}+({t_expr})*{span:.6f})"
+        raw  = f"({te})*({te})*(3-2*({te}))"
+        ease = f"(({raw})-{ss_s:.6f})/{denom:.6f}"
     else:
-        ease = f"({t_expr})*({t_expr})*(3-2*({t_expr}))"  # smoothstep ease-in-out
+        ease = f"({t_expr})*({t_expr})*(3-2*({t_expr}))"  # smoothstep penuh
 
     z_expr = f"({z_start:.6f})+({z_end:.6f}-{z_start:.6f})*({ease})"
 

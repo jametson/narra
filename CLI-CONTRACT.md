@@ -1,10 +1,13 @@
-# NARRA — CLI Contract (Cetak Biru)
+# NARRA — CLI Contract
 
-> ⚠️ **STATUS: CETAK BIRU / TARGET STATE — BELUM DIIMPLEMENTASI.**
-> Dokumen ini rancangan struktur CLI ke depan, BUKAN potret kode sekarang.
-> CLI sekarang masih flag-based (`--judul` default; `--input`/`--image`/`--output` buat ad-hoc).
-> Ad-hoc existing **akan dimigrasi** ke model `--mode` ini saat refactor. Sampai itu terjadi, jalur lama tetap berlaku.
-> Tujuan dokumen: jadi acuan tetap biar nambah fitur ke depan = colok mode baru, bukan mikir ulang params tiap kali.
+> ⚠️ **STATUS: SEBAGIAN BESAR SUDAH DIIMPLEMENTASI (refactor 3 tahap selesai & terverifikasi).**
+> - ✅ **Tahap 1**: rangka `--mode` + registry eksplisit + migrasi `pipeline`. Jalur `--judul` lama tetap jalan (backward-compat).
+> - ✅ **Tahap 2**: migrasi ad-hoc lepasan → `--mode reveal` / `--mode kenburns`. Empat skenario lama terverifikasi.
+> - ✅ **Tahap 3**: single config gate + kontrak validasi per-mode (config di luar kontrak direject dengan error jelas). Field `type` di config lepasan ditolak.
+> - ✅ **Tambal kenburns**: `text` opsional masuk kontrak sebagai sumber durasi (align pipeline) — fix zoom kecepetan.
+> - ⛔ **`--mode anim`**: kontrak config terdaftar, TAPI renderer `element` BELUM dibangun (front terpisah berikutnya).
+> - ⛔ **Versioning**: sengaja di-skip; pintu disiapin di config gate (lihat bagian versioning).
+> Dokumen ini = acuan tetap biar nambah mode ke depan = colok mode baru, bukan mikir ulang params tiap kali.
 
 ---
 
@@ -53,7 +56,7 @@ Mode bukan cuma "set flag beda". Tiap mode mengikat: jalur logika, renderer mana
 | mode | renderer | input | output | config |
 |---|---|---|---|---|
 | `pipeline` | dispatcher (loop semua type) | narasi.json (nested) via `--judul` | `konten/{judul}/output/...` per-tipe per-bab | narasi.json itu sendiri (WAJIB, nested) |
-| `kenburns` | ken_burns | `--image` (opaque) | solid MP4, flat `adhoc/{timestamp}/` | opsional (motion/anchor/weight); default kalau kosong |
+| `kenburns` | ken_burns | `--image` (opaque) | solid MP4, flat `adhoc/{timestamp}/` | opsional (text/motion/anchor/weight); default kalau kosong |
 | `reveal` | reveal/{pattern} | `--config` (shot tunggal) | alpha .mov + solid MP4, flat | WAJIB (butuh pattern + steps/points/dll) |
 | `anim` | element/{anim} | `--image` (alpha PNG) | alpha .mov, flat | opsional (direction/dll); default kalau kosong |
 
@@ -73,7 +76,7 @@ Catatan:
 - **Single config gate:** semua config lewat SATU lapisan validasi sebelum nyampe renderer. Bukan tiap mode parse + validasi sendiri-sendiri. Alasan: nambah hal lintas-mode nanti (versioning, field umum baru) = sentuh satu tempat, semua mode kebagian. Ini yang bikin "plug and play" beneran.
 
 ### Bentuk config tiap mode (target)
-- **kenburns** (opsional): `{ weight?, motion?, anchor? }` — kosong → weight default, motion derive dari weight, anchor center.
+- **kenburns** (opsional): `{ text?, weight?, motion?, anchor? }` — kosong → weight default, motion derive dari weight, anchor center. **`text` = sumber hitung durasi** (jumlah kata ÷ wpm[weight] + jeda + buffer), SAMA mekanisme pipeline; `text` TIDAK dirender (kenburns ga nampilin teks). `text` ada → durasi dari kata. `text` kosong → durasi default dari config + **warning** (JANGAN jatuh ke durasi mini diam-diam → bikin zoom kecepetan). Align penuh sama cara pipeline ngitung durasi.
 - **reveal** (wajib): `{ type:"reveal", pattern, ...field sesuai pattern }` — mis. `proses` butuh `steps[]`+`text`; `angka` butuh `value`(String!)+`label`. Pattern di luar 6 yang ada → reject.
 - **anim** (opsional): `{ anim?, direction? }` — `direction` default `rtl` (kanan→kiri). Kosong → semua default. Field di luar kontrak anim → reject.
 
@@ -103,13 +106,13 @@ Dicatat biar ga tergoda nambah pas implementasi:
 
 ---
 
-## MIGRASI DARI STATE SEKARANG (catatan, bukan perintah)
+## MIGRASI DARI STATE LAMA (SUDAH DIJALANKAN — Tahap 1-3)
 
-Saat refactor dijalankan nanti (proyek terpisah, branch sendiri):
-- `python build.py --judul "..."` → `--mode pipeline --judul "..."`
-- Ad-hoc `--input X.json` → `--mode reveal --config X.json` (atau mode sesuai type)
+Refactor udah selesai di branch sendiri. Pemetaan lama → baru:
+- `python build.py --judul "..."` → `--mode pipeline --judul "..."` (jalur `--judul` tanpa `--mode` masih diterima sebagai pipeline = backward-compat).
+- Ad-hoc `--input X.json` (reveal) → `--mode reveal --config X.json`
 - Ad-hoc `--image X.png` (image-only) → `--mode kenburns --image X.png`
-- Verifikasi SEMUA jalur lama masih jalan SEBELUM nambah `--mode anim`.
-- Migrasi = front sendiri, kepala dingin, jangan ditempel di depan fitur lain.
+- Ad-hoc `--input X.json --image Y.png` → `--mode kenburns --config X.json --image Y.png`
+- Field `type` di config lepasan lama → ditolak (mode dari flag yang menang).
 
-Sampai migrasi: jalur flag-based existing TETAP berlaku. Dokumen ini target, bukan kenyataan sekarang.
+Sisa: `--mode anim` (renderer element) = front berikutnya, branch sendiri. Verifikasi semua jalur lama udah dilakukan tiap tahap.

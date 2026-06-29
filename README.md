@@ -11,13 +11,17 @@ brew install ffmpeg
 pip3 install playwright --break-system-packages
 python3 -m playwright install chromium
 
-# batch build
-python build.py --judul "test"
-python build.py --judul "test" --format short   # output 9:16
+# pipeline (batch build)
+python build.py --mode pipeline --judul "test"
+python build.py --mode pipeline --judul "test" --format short   # output 9:16
 
-# ad-hoc inject (satu shot, tanpa konteks bab)
-python build.py --image gambar.jpg              # illustration, weight medium default
-python build.py --input shot.json               # reveal atau illustration dari JSON
+# mode lepasan (satu shot)
+python build.py --mode kenburns --image gambar.jpg              # illustration, weight medium
+python build.py --mode reveal   --config shot.json              # reveal dari config JSON
+
+# backward-compat (masih jalan, tanpa --mode)
+python build.py --judul "test"
+python build.py --image gambar.jpg
 ```
 
 ## Struktur
@@ -30,4 +34,6 @@ python build.py --input shot.json               # reveal atau illustration dari 
 ## Status singkat
 - ✅ Pipeline inti selesai: Ken Burns (illustration → MP4, long & short) + Reveal 6 pola (sebab-akibat, perbandingan, proses, struktur, angka, dramatic) + shot-list
 - ✅ Ad-hoc inject (`--image` / `--input`) — render satu shot flat ke `adhoc/{timestamp}/`, tanpa konteks bab
+- ✅ CLI `--mode` based (pipeline/kenburns/reveal/anim) — single config gate, kontrak field per-mode
+- ⛔ Mini-tool `element` (`--mode anim`) — PNG transparan → animasi. BERIKUTNYA.
 - ⛔ `renderers/data/` (bar/timeline/peta) — fase mendatang, belum didesain

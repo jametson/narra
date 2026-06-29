@@ -48,7 +48,10 @@
       "light": "zoom-in"
     },
     "anchor": "center",
-    "easing": "ease-out"
+    "easing_long": "smoothstep",
+    "easing_short": "smoothstep-windowed",
+    "easing_short_t_start": 0.12,
+    "easing_short_t_end": 0.85
   },
 
   "reveal": {
