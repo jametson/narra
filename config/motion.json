@@ -57,7 +57,10 @@
   "reveal": {
     "_catatan": "Cara A: tiap poin muncul lalu FREEZE. anim_masuk_detik = durasi animasi muncul; hold_detik = lama freeze (ditarik lagi di CapCut).",
     "anim_masuk_detik": 0.55,
-    "hold_detik": 2.0
+    "hold_detik": 2.0,
+    "_catatan_zoom": "Zoom baked ke tiap potongan. Total dibagi rata ke jumlah potongan; tiap potongan mulai persis di endpoint sebelumnya (kontinu). Easing linear (bukan smoothstep — sengaja, biar sambungan antar-potongan mulus).",
+    "reveal_zoom_enabled": true,
+    "reveal_zoom_total": 0.06
   },
 
   "dramatic": {

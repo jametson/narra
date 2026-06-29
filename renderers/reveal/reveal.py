@@ -18,8 +18,32 @@ ICONS_SRC = Path(__file__).parent.parent.parent / "core" / "icons.js"
 ICONS_DST = Path(__file__).parent / "icons.js"
 
 W, H = 1920, 1080
+SS_REVEAL = 8  # supersampling anti-jitter, sama seperti ken_burns
 
 POLA_DIDUKUNG = {"sebab-akibat", "perbandingan", "proses", "struktur", "angka", "dramatic"}
+
+
+def _zoom_vf(z_start, z_end, N_total):
+    """
+    Filter ffmpeg: linear zoom z_start → z_end sepanjang N_total frame.
+    Anti-jitter: SS_REVEAL× supersampling + scale w DAN h eksplisit (jangan h=-2).
+    Center anchor. Easing LINEAR — sengaja, biar sambungan antar-potongan kontinu.
+    """
+    n1 = max(1, N_total - 1)
+    t_expr = f"n/{n1}"
+    z_expr = f"{z_start:.6f}+({z_end:.6f}-{z_start:.6f})*({t_expr})"
+    SS = SS_REVEAL
+    crop_w = W * SS
+    crop_h = H * SS
+    w1 = f"ceil({W  * SS:.1f}*({z_expr})/2)*2"
+    h1 = f"ceil({H * SS:.1f}*({z_expr})/2)*2"
+    x  = f"(ceil({W  * SS:.1f}*({z_expr})/2)*2-{crop_w})/2"
+    y  = f"(ceil({H * SS:.1f}*({z_expr})/2)*2-{crop_h})/2"
+    return (
+        f"scale=eval=frame:w='{w1}':h='{h1}':flags=bilinear,"
+        f"crop={crop_w}:{crop_h}:{x}:{y},"
+        f"scale={W}:{H}:flags=lanczos"
+    )
 
 
 def _pastikan_icons():
@@ -90,7 +114,7 @@ async def _shot_screenshot(page, path, omit=True):
     await page.screenshot(path=str(path), omit_background=omit)
 
 
-def _encode_clip(frames_dir, anim_frames, hold_frames, freeze_png, out_path, fps, solid=False):
+def _encode_clip(frames_dir, anim_frames, hold_frames, freeze_png, out_path, fps, z_start=1.0, z_end=1.0):
     concat = frames_dir / "list.txt"
     dur = 1.0 / fps
     with open(concat, "w") as f:
@@ -100,27 +124,30 @@ def _encode_clip(frames_dir, anim_frames, hold_frames, freeze_png, out_path, fps
             f.write(f"file '{freeze_png.as_posix()}'\nduration {dur}\n")
         f.write(f"file '{freeze_png.as_posix()}'\n")
 
-    if solid:
-        out_path = out_path.with_suffix(".mp4")
-        cmd = [
-            "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
-            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16",
-            "-preset", "medium", "-r", str(fps), str(out_path)
-        ]
-    else:
-        cmd = [
-            "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
-            "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le",
-            "-r", str(fps), str(out_path)
-        ]
+    N_total = anim_frames + hold_frames + 1
+    need_zoom = abs(z_start - 1.0) > 1e-9 or abs(z_end - 1.0) > 1e-9
+
+    cmd = [
+        "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
+        "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le",
+        "-r", str(fps),
+    ]
+    if need_zoom:
+        cmd += ["-vf", _zoom_vf(z_start, z_end, N_total)]
+    cmd.append(str(out_path))
     subprocess.run(cmd, check=True, capture_output=True)
 
 
-async def _render_states(payload, out_subdir, no_shot, fps, anim_detik, hold_detik, solid=False):
+async def _render_states(payload, out_subdir, no_shot, fps, anim_detik, hold_detik, zoom_ranges=None):
+    """
+    zoom_ranges: list of (z_start, z_end) per potongan (0-indexed).
+                 None atau list kosong = tidak ada zoom.
+    Output: ProRes 4444 .mov (alpha) saja.
+    """
     from playwright.async_api import async_playwright
 
     payload_b64 = _urlquote(base64.b64encode(json.dumps(payload).encode()).decode(), safe="")
-    bg = "1" if solid else "0"
+    bg = "0"
     pat = payload.get("pattern")
     if pat == "struktur":
         n_points = 1 + len(payload.get("children", []))
@@ -131,7 +158,7 @@ async def _render_states(payload, out_subdir, no_shot, fps, anim_detik, hold_det
 
     anim_frames = max(1, int(anim_detik * fps))
     hold_frames = max(1, int(hold_detik * fps))
-    omit_bg = not solid
+    omit_bg = True
 
     async with async_playwright() as p:
         browser = await p.chromium.launch(args=["--force-color-profile=srgb"])
@@ -178,15 +205,16 @@ async def _render_states(payload, out_subdir, no_shot, fps, anim_detik, hold_det
             freeze_png = frames_dir / "freeze.png"
             await _shot_screenshot(page, freeze_png, omit_bg)
 
+            z_s, z_e = zoom_ranges[point_idx - 1] if zoom_ranges else (1.0, 1.0)
             out_path = out_subdir / f"{no_shot}_poin{point_idx}.mov"
-            _encode_clip(frames_dir, anim_frames, hold_frames, freeze_png, out_path, fps, solid)
+            _encode_clip(frames_dir, anim_frames, hold_frames, freeze_png, out_path, fps, z_start=z_s, z_end=z_e)
             print(f"    → {out_path.name}")
 
         await browser.close()
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-async def _render_dramatic_states(payload, out_subdir, no_shot, fps, dramatic_cfg, solid=False):
+async def _render_dramatic_states(payload, out_subdir, no_shot, fps, dramatic_cfg, zoom_ranges=None):
     """
     Render pola dramatic — 3 fase per kata:
       1. POP  : kecil+transparan → besar+opak di tengah (ease-out)
@@ -216,8 +244,8 @@ async def _render_dramatic_states(payload, out_subdir, no_shot, fps, dramatic_cf
     shadow_settle = "0 2px 6px rgba(0,0,0,.65),0 0 4px rgba(0,0,0,.4)"
 
     payload_b64 = _urlquote(base64.b64encode(json.dumps(payload).encode()).decode(), safe="")
-    bg = "1" if solid else "0"
-    omit_bg = not solid
+    bg = "0"
+    omit_bg = True
     dur = 1.0 / fps
 
     # JS helper strings (reused across evaluate calls)
@@ -328,21 +356,22 @@ async def _render_dramatic_states(payload, out_subdir, no_shot, fps, dramatic_cf
                 cf.write(f"file '{freeze_png.as_posix()}'\n")
 
             # --- ENCODE ---
+            n_settle_frames = 0 if is_last else settle_frames
+            N_total = pop_frames + tahan_frames + n_settle_frames + hold_frames + 1
+            z_s, z_e = zoom_ranges[word_idx - 1] if zoom_ranges else (1.0, 1.0)
+            need_zoom = abs(z_s - 1.0) > 1e-9 or abs(z_e - 1.0) > 1e-9
+
             out_path = out_subdir / f"{no_shot}_poin{word_idx}.mov"
-            if solid:
-                out_enc = out_path.with_suffix(".mp4")
-                cmd = ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_path),
-                       "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16",
-                       "-preset", "medium", "-r", str(fps), str(out_enc)]
-            else:
-                out_enc = out_path
-                cmd = ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_path),
-                       "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le",
-                       "-r", str(fps), str(out_enc)]
+            cmd = ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_path),
+                   "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le",
+                   "-r", str(fps)]
+            if need_zoom:
+                cmd += ["-vf", _zoom_vf(z_s, z_e, N_total)]
+            cmd.append(str(out_path))
             result = subprocess.run(cmd, capture_output=True)
             if result.returncode != 0:
                 raise subprocess.CalledProcessError(result.returncode, cmd, result.stderr)
-            print(f"    → {out_enc.name}")
+            print(f"    → {out_path.name}")
 
         await browser.close()
         shutil.rmtree(tmp, ignore_errors=True)
@@ -389,13 +418,23 @@ def render_reveal(shot, no_bab, no_shot, dna, motion, out_dir, flat=False):
         if len(slots) != n:
             print(f"  [reveal:dramatic] bab{no_bab}/shot{no_shot} — layout untuk {n} words tidak ada di config/motion.json, skip")
             return
-        payload["slots"]         = slots
-        payload["pudar"]         = dramatic_cfg.get("pudar_settle", 0.7)
+        payload["slots"]          = slots
+        payload["pudar"]          = dramatic_cfg.get("pudar_settle", 0.7)
         payload["font_tengah_px"] = dramatic_cfg.get("font_tengah_px", 130)
-        payload["ink_color"]     = dna.get("warna", {}).get("ink", "#E8DCC0")
-        payload["accent_color"]  = dna.get("warna", {}).get("aksen", "#C62828")
+        payload["ink_color"]      = dna.get("warna", {}).get("ink", "#E8DCC0")
+        payload["accent_color"]   = dna.get("warna", {}).get("aksen", "#C62828")
+
+        reveal_cfg   = motion.get("reveal", {})
+        zoom_enabled = reveal_cfg.get("reveal_zoom_enabled", False)
+        zoom_total   = reveal_cfg.get("reveal_zoom_total", 0.06)
+        if zoom_enabled and n > 0:
+            per = zoom_total / n
+            zoom_ranges_d = [(1.0 + i * per, 1.0 + (i + 1) * per) for i in range(n)]
+        else:
+            zoom_ranges_d = None
+
         print(f"  [reveal:dramatic] bab{no_bab}/shot{no_shot} — {n} words, render...")
-        asyncio.run(_render_dramatic_states(payload, out_subdir, no_shot, fps, dramatic_cfg))
+        asyncio.run(_render_dramatic_states(payload, out_subdir, no_shot, fps, dramatic_cfg, zoom_ranges=zoom_ranges_d))
         return
 
     # --- pola lain: jalur render standar ---
@@ -409,8 +448,17 @@ def render_reveal(shot, no_bab, no_shot, dna, motion, out_dir, flat=False):
         print(f"  [reveal:{pattern}] bab{no_bab}/shot{no_shot} — tidak ada item, skip")
         return
 
-    anim_detik = motion.get("reveal", {}).get("anim_masuk_detik", 0.55)
-    hold_detik = motion.get("reveal", {}).get("hold_detik", 2.0)
+    reveal_cfg  = motion.get("reveal", {})
+    anim_detik  = reveal_cfg.get("anim_masuk_detik", 0.55)
+    hold_detik  = reveal_cfg.get("hold_detik", 2.0)
+    zoom_enabled = reveal_cfg.get("reveal_zoom_enabled", False)
+    zoom_total   = reveal_cfg.get("reveal_zoom_total", 0.06)
+
+    if zoom_enabled and n > 0:
+        per = zoom_total / n
+        zoom_ranges = [(1.0 + i * per, 1.0 + (i + 1) * per) for i in range(n)]
+    else:
+        zoom_ranges = None
 
     print(f"  [reveal:{pattern}] bab{no_bab}/shot{no_shot} — {n} poin, render...")
-    asyncio.run(_render_states(payload, out_subdir, no_shot, fps, anim_detik, hold_detik))
+    asyncio.run(_render_states(payload, out_subdir, no_shot, fps, anim_detik, hold_detik, zoom_ranges=zoom_ranges))
