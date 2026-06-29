@@ -28,7 +28,17 @@
       "Bash(python build.py --mode reveal --config konten/test/shot_sebab_akibat.json)",
       "Bash(python build.py --mode reveal --config \"/private/tmp/claude-501/-Users-alamlistyadi-Documents-Konten-Buka-Berkas-narra/d91a0001-9303-4b75-b38c-60be62ee804d/scratchpad/test_sebab_akibat.json\")",
       "Bash(python build.py --mode kenburns --image \"konten/test/images/bab1/1.jpeg\" --config '{}' --format short)",
-      "Bash(python build.py --mode kenburns --image \"konten/test/images/bab1/1.jpeg\" --config \"/private/tmp/claude-501/-Users-alamlistyadi-Documents-Konten-Buka-Berkas-narra/d91a0001-9303-4b75-b38c-60be62ee804d/scratchpad/test_kb_short.json\" --format short)"
+      "Bash(python build.py --mode kenburns --image \"konten/test/images/bab1/1.jpeg\" --config \"/private/tmp/claude-501/-Users-alamlistyadi-Documents-Konten-Buka-Berkas-narra/d91a0001-9303-4b75-b38c-60be62ee804d/scratchpad/test_kb_short.json\" --format short)",
+      "Bash(python3 -c \"import renderers.reveal.reveal; print\\('OK'\\)\")",
+      "Bash(python build.py --mode reveal --config \"/private/tmp/claude-501/-Users-alamlistyadi-Documents-Konten-Buka-Berkas-narra/d91a0001-9303-4b75-b38c-60be62ee804d/scratchpad/test_perbandingan.json\")",
+      "Bash(python build.py --mode reveal --config \"/private/tmp/claude-501/-Users-alamlistyadi-Documents-Konten-Buka-Berkas-narra/d91a0001-9303-4b75-b38c-60be62ee804d/scratchpad/test_sebab4.json\")",
+      "Bash(python build.py --mode pipeline --judul \"test\" --only reveal)",
+      "Bash(git checkout *)",
+      "Bash(git add *)",
+      "Bash(git commit -m ' *)",
+      "Bash(git merge *)",
+      "Bash(git branch *)",
+      "Bash(git stash *)"
     ]
   }
 }
